@@ -1,0 +1,6 @@
+.env
+*.exe
+*.log
+coverage.out
+.idea/
+bench/local/
