@@ -1,0 +1,59 @@
+name: cian
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cian
+      POSTGRES_USER: cian
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make init or set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "cian", "-d", "cian"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    build:
+      context: .
+    command: ["migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://cian@db:5432/cian?sslmode=disable"
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Run make init or set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run make init or set APP_DB_PASSWORD}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+  api:
+    build:
+      context: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      HTTP_ADDR: "0.0.0.0:8080"
+      DATABASE_URL: "postgres://cian_app@db:5432/cian?sslmode=disable"
+      PGPASSWORD: ${APP_DB_PASSWORD:?Run make init or set APP_DB_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "2", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      start_period: 30s
+      interval: 5s
+      timeout: 3s
+      retries: 5
+volumes:
+  pgdata:
