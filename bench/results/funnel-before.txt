@@ -1,0 +1,35 @@
+Limit  (cost=1.53..1452.53 rows=100 width=48) (actual time=0.153..5.416 rows=100 loops=1)
+  Buffers: shared hit=11623
+  ->  GroupAggregate  (cost=1.53..2903.53 rows=200 width=48) (actual time=0.152..5.408 rows=100 loops=1)
+        Group Key: l.id
+        Buffers: shared hit=11623
+        ->  Nested Loop Left Join  (cost=1.53..2893.03 rows=200 width=25) (actual time=0.091..5.338 rows=101 loops=1)
+              Buffers: shared hit=11623
+              ->  Nested Loop  (cost=0.56..731.23 rows=200 width=8) (actual time=0.023..0.533 rows=101 loops=1)
+                    Buffers: shared hit=2037
+                    ->  Index Scan using listings_pkey on listings l  (cost=0.28..88.28 rows=2000 width=16) (actual time=0.008..0.076 rows=1010 loops=1)
+                          Buffers: shared hit=16
+                    ->  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..0.32 rows=1 width=8) (actual time=0.000..0.000 rows=0 loops=1010)
+                          Index Cond: ((landlord_id = '1'::bigint) AND (id = l.apartment_id))
+                          Heap Fetches: 0
+                          Buffers: shared hit=2021
+              ->  Nested Loop  (cost=0.98..10.80 rows=1 width=25) (actual time=0.042..0.047 rows=0 loops=101)
+                    Buffers: shared hit=9586
+                    ->  Nested Loop  (cost=0.70..10.49 rows=1 width=33) (actual time=0.041..0.047 rows=0 loops=101)
+                          Buffers: shared hit=9503
+                          ->  Index Scan using applications_listing_idx on applications a  (cost=0.42..10.05 rows=1 width=25) (actual time=0.041..0.046 rows=0 loops=101)
+                                Index Cond: (listing_id = l.id)
+                                Filter: ((((created_at AT TIME ZONE 'Europe/Moscow'::text))::date >= ('2025-02-01'::cstring)::date) AND (((created_at AT TIME ZONE 'Europe/Moscow'::text))::date < ('2025-02-08'::cstring)::date))
+                                Rows Removed by Filter: 89
+                                Buffers: shared hit=9380
+                          ->  Index Scan using listings_pkey on listings l_1  (cost=0.28..0.43 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=41)
+                                Index Cond: (id = a.listing_id)
+                                Buffers: shared hit=123
+                    ->  Index Only Scan using apartments_pkey on apartments p_1  (cost=0.28..0.31 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=41)
+                          Index Cond: (id = l_1.apartment_id)
+                          Heap Fetches: 0
+                          Buffers: shared hit=83
+Planning:
+  Buffers: shared hit=52
+Planning Time: 0.590 ms
+Execution Time: 5.506 ms

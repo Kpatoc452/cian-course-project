@@ -1,0 +1,22 @@
+Insert on contracts  (cost=68.42..95.40 rows=0 width=0) (actual time=21.674..21.675 rows=0 loops=1)
+  Buffers: shared hit=13242 dirtied=7 written=7
+  WAL: records=2531 bytes=205672
+  ->  Hash Join  (cost=68.42..95.40 rows=437 width=72) (actual time=0.233..0.718 rows=500 loops=1)
+        Hash Cond: (a.listing_id = l.id)
+        Buffers: shared hit=534
+        WAL: records=15 bytes=1485
+        ->  Index Scan using applications_pkey on applications a  (cost=0.42..24.07 rows=437 width=32) (actual time=0.007..0.078 rows=500 loops=1)
+              Index Cond: (id < 0)
+              Buffers: shared hit=11
+        ->  Hash  (cost=43.00..43.00 rows=2000 width=16) (actual time=0.215..0.215 rows=2000 loops=1)
+              Buckets: 2048  Batches: 1  Memory Usage: 110kB
+              Buffers: shared hit=23
+              ->  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.004..0.082 rows=2000 loops=1)
+                    Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=22
+Planning Time: 0.186 ms
+Trigger for constraint contracts_application_id_fkey: time=6.848 calls=500
+Trigger for constraint contracts_apartment_id_fkey: time=6.770 calls=500
+Trigger contracts_check_terms: time=11.773 calls=500
+Execution Time: 35.446 ms

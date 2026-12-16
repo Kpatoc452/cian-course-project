@@ -1,0 +1,37 @@
+Limit  (cost=1310.01..1311.09 rows=10 width=36) (actual time=0.397..0.405 rows=5 loops=1)
+  Buffers: shared hit=305
+  ->  GroupAggregate  (cost=1310.01..1311.09 rows=10 width=36) (actual time=0.396..0.405 rows=5 loops=1)
+        Group Key: p.city, l.rental_type
+        Buffers: shared hit=305
+        ->  Sort  (cost=1310.01..1310.21 rows=78 width=28) (actual time=0.392..0.395 rows=81 loops=1)
+              Sort Key: p.city, l.rental_type, a.tenant_id
+              Sort Method: quicksort  Memory: 28kB
+              Buffers: shared hit=305
+              ->  Hash Join  (cost=95.02..1307.56 rows=78 width=28) (actual time=0.244..0.354 rows=81 loops=1)
+                    Hash Cond: (a.listing_id = l.id)
+                    Buffers: shared hit=305
+                    ->  Index Scan using applications_submitted_listing_idx on applications a  (cost=0.43..1209.26 rows=781 width=16) (actual time=0.009..0.083 rows=765 loops=1)
+                          Index Cond: ((((created_at AT TIME ZONE 'Europe/Moscow'::text))::date >= ('2025-02-01'::cstring)::date) AND (((created_at AT TIME ZONE 'Europe/Moscow'::text))::date < ('2025-02-08'::cstring)::date))
+                          Buffers: shared hit=251
+                    ->  Hash  (cost=92.09..92.09 rows=200 width=28) (actual time=0.233..0.233 rows=200 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                          Buffers: shared hit=54
+                          ->  Hash Join  (cost=43.83..92.09 rows=200 width=28) (actual time=0.058..0.206 rows=200 loops=1)
+                                Hash Cond: (l.apartment_id = p.id)
+                                Buffers: shared hit=54
+                                ->  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=26) (actual time=0.003..0.062 rows=2000 loops=1)
+                                      Buffers: shared hit=23
+                                ->  Hash  (cost=41.33..41.33 rows=200 width=18) (actual time=0.053..0.053 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                      Buffers: shared hit=31
+                                      ->  Bitmap Heap Scan on apartments p  (cost=9.83..41.33 rows=200 width=18) (actual time=0.013..0.033 rows=200 loops=1)
+                                            Recheck Cond: (landlord_id = '1'::bigint)
+                                            Heap Blocks: exact=29
+                                            Buffers: shared hit=31
+                                            ->  Bitmap Index Scan on apartments_landlord_idx  (cost=0.00..9.78 rows=200 width=0) (actual time=0.010..0.010 rows=200 loops=1)
+                                                  Index Cond: (landlord_id = '1'::bigint)
+                                                  Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=26
+Planning Time: 0.372 ms
+Execution Time: 0.474 ms

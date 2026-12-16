@@ -1,0 +1,46 @@
+Limit  (cost=4170.83..4171.76 rows=1 width=34) (actual time=11.062..12.616 rows=2 loops=1)
+  Buffers: shared hit=1661
+  ->  Finalize GroupAggregate  (cost=4170.83..4171.76 rows=1 width=34) (actual time=11.061..12.615 rows=2 loops=1)
+        Group Key: l.rental_type
+        Filter: (count(*) FILTER (WHERE (c.status = 'CANCELLED'::text)) > 0)
+        Buffers: shared hit=1661
+        ->  Gather Merge  (cost=4170.83..4171.70 rows=2 width=26) (actual time=11.051..12.606 rows=4 loops=1)
+              Workers Planned: 1
+              Workers Launched: 1
+              Buffers: shared hit=1661
+              ->  Partial GroupAggregate  (cost=3170.82..3171.47 rows=2 width=26) (actual time=9.126..9.130 rows=2 loops=2)
+                    Group Key: l.rental_type
+                    Buffers: shared hit=1661
+                    ->  Sort  (cost=3170.82..3170.95 rows=50 width=20) (actual time=9.120..9.122 rows=32 loops=2)
+                          Sort Key: l.rental_type
+                          Sort Method: quicksort  Memory: 26kB
+                          Buffers: shared hit=1661
+                          Worker 0:  Sort Method: quicksort  Memory: 26kB
+                          ->  Nested Loop  (cost=14.97..3169.41 rows=50 width=20) (actual time=5.894..9.094 rows=32 loops=2)
+                                Buffers: shared hit=1652
+                                ->  Nested Loop  (cost=14.70..3154.63 rows=50 width=18) (actual time=5.885..9.044 rows=32 loops=2)
+                                      Buffers: shared hit=1456
+                                      ->  Hash Join  (cost=14.28..2859.34 rows=50 width=18) (actual time=5.868..8.979 rows=32 loops=2)
+                                            Hash Cond: (c.apartment_id = p.id)
+                                            Buffers: shared hit=1195
+                                            ->  Parallel Seq Scan on contracts c  (cost=0.00..2843.75 rows=500 width=26) (actual time=5.774..8.869 rows=324 loops=2)
+                                                  Filter: ((start_date >= ('2025-02-01'::cstring)::date) AND (start_date < ('2025-02-08'::cstring)::date))
+                                                  Rows Removed by Filter: 56516
+                                                  Buffers: shared hit=1172
+                                            ->  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.056..0.056 rows=200 loops=2)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=7
+                                                  ->  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.032..0.039 rows=200 loops=2)
+                                                        Index Cond: (landlord_id = '1'::bigint)
+                                                        Heap Fetches: 0
+                                                        Buffers: shared hit=7
+                                      ->  Index Scan using applications_pkey on applications a  (cost=0.42..5.91 rows=1 width=16) (actual time=0.002..0.002 rows=1 loops=65)
+                                            Index Cond: (id = c.application_id)
+                                            Buffers: shared hit=261
+                                ->  Index Scan using listings_pkey on listings l  (cost=0.28..0.30 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=65)
+                                      Index Cond: (id = a.listing_id)
+                                      Buffers: shared hit=196
+Planning:
+  Buffers: shared hit=42
+Planning Time: 0.566 ms
+Execution Time: 12.699 ms

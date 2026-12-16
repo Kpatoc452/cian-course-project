@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL · Планы выполнения</title>
+<style>
+*{box-sizing:border-box}body{margin:3vw;background:#f0f4f6;color:#152e43;font:16px/1.5 system-ui}main{max-width:1800px;margin:auto}a{color:#006657}h1{line-height:1.1}details{background:white;border-radius:12px;margin:12px 0;padding:16px}summary{cursor:pointer;font-size:19px;font-weight:650}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:16px}article{min-width:0}b{color:#305d8c}article+article b{color:#007361}pre{background:#102336;color:#edfafc;padding:16px;border-radius:8px;overflow:auto;max-height:62vh;font:13px/1.6 monospace}label{cursor:pointer}main:has(input:checked) pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<main><strong>POSTGRESQL / EXPLAIN ANALYZE</strong>
+<h1>Планы до и после индексации</h1>
+<p>Медианный прогон по времени выполнения. Блоки учитывают shared hit + read корневого узла.</p>
+<p><a href="samples.csv">Все замеры CSV</a> · <a href="environment.json">Параметры стенда</a></p>
+<label><input type="checkbox" checked> Переносить длинные строки</label>
+<details open><summary>Q2 · Воронка заявок</summary>
+<section><article>
+<p><b>До · 5.506 мс</b> · 11623 блоков  · <a href="funnel-before.txt">TXT</a></p>
+<pre>Limit  (cost=1.53..1452.53 rows=100 width=48) (actual time=0.153..5.416 rows=100 loops=1)
+  Buffers: shared hit=11623
+  -&gt;  GroupAggregate  (cost=1.53..2903.53 rows=200 width=48) (actual time=0.152..5.408 rows=100 loops=1)
+        Group Key: l.id
+        Buffers: shared hit=11623
+        -&gt;  Nested Loop Left Join  (cost=1.53..2893.03 rows=200 width=25) (actual time=0.091..5.338 rows=101 loops=1)
+              Buffers: shared hit=11623
+              -&gt;  Nested Loop  (cost=0.56..731.23 rows=200 width=8) (actual time=0.023..0.533 rows=101 loops=1)
+                    Buffers: shared hit=2037
+                    -&gt;  Index Scan using listings_pkey on listings l  (cost=0.28..88.28 rows=2000 width=16) (actual time=0.008..0.076 rows=1010 loops=1)
+                          Buffers: shared hit=16
+                    -&gt;  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..0.32 rows=1 width=8) (actual time=0.000..0.000 rows=0 loops=1010)
+                          Index Cond: ((landlord_id = &#39;1&#39;::bigint) AND (id = l.apartment_id))
+                          Heap Fetches: 0
+                          Buffers: shared hit=2021
+              -&gt;  Nested Loop  (cost=0.98..10.80 rows=1 width=25) (actual time=0.042..0.047 rows=0 loops=101)
+                    Buffers: shared hit=9586
+                    -&gt;  Nested Loop  (cost=0.70..10.49 rows=1 width=33) (actual time=0.041..0.047 rows=0 loops=101)
+                          Buffers: shared hit=9503
+                          -&gt;  Index Scan using applications_listing_idx on applications a  (cost=0.42..10.05 rows=1 width=25) (actual time=0.041..0.046 rows=0 loops=101)
+                                Index Cond: (listing_id = l.id)
+                                Filter: ((((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &gt;= (&#39;2025-02-01&#39;::cstring)::date) AND (((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &lt; (&#39;2025-02-08&#39;::cstring)::date))
+                                Rows Removed by Filter: 89
+                                Buffers: shared hit=9380
+                          -&gt;  Index Scan using listings_pkey on listings l_1  (cost=0.28..0.43 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=41)
+                                Index Cond: (id = a.listing_id)
+                                Buffers: shared hit=123
+                    -&gt;  Index Only Scan using apartments_pkey on apartments p_1  (cost=0.28..0.31 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=41)
+                          Index Cond: (id = l_1.apartment_id)
+                          Heap Fetches: 0
+                          Buffers: shared hit=83
+Planning:
+  Buffers: shared hit=52
+Planning Time: 0.590 ms
+Execution Time: 5.506 ms
+</pre></article><article>
+<p><b>После · 1.110 мс</b> · 329 блоков  · <a href="funnel-after.txt">TXT</a></p>
+<pre>Limit  (cost=1431.75..1437.25 rows=100 width=48) (actual time=0.941..0.988 rows=100 loops=1)
+  Buffers: shared hit=329
+  -&gt;  GroupAggregate  (cost=1431.75..1442.75 rows=200 width=48) (actual time=0.940..0.983 rows=100 loops=1)
+        Group Key: l.id
+        Buffers: shared hit=329
+        -&gt;  Sort  (cost=1431.75..1432.25 rows=200 width=25) (actual time=0.934..0.938 rows=101 loops=1)
+              Sort Key: l.id
+              Sort Method: quicksort  Memory: 31kB
+              Buffers: shared hit=329
+              -&gt;  Hash Right Join  (cost=207.47..1424.11 rows=200 width=25) (actual time=0.656..0.910 rows=200 loops=1)
+                    Hash Cond: (a.listing_id = l.id)
+                    Buffers: shared hit=329
+                    -&gt;  Hash Join  (cost=142.43..1355.36 rows=781 width=25) (actual time=0.431..0.647 rows=765 loops=1)
+                          Hash Cond: (l_1.apartment_id = p_1.id)
+                          Buffers: shared hit=303
+                          -&gt;  Hash Join  (cost=68.43..1279.31 rows=781 width=33) (actual time=0.237..0.399 rows=765 loops=1)
+                                Hash Cond: (a.listing_id = l_1.id)
+                                Buffers: shared hit=274
+                                -&gt;  Index Scan using applications_submitted_listing_idx on applications a  (cost=0.43..1209.26 rows=781 width=25) (actual time=0.011..0.096 rows=765 loops=1)
+                                      Index Cond: ((((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &gt;= (&#39;2025-02-01&#39;::cstring)::date) AND (((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &lt; (&#39;2025-02-08&#39;::cstring)::date))
+                                      Buffers: shared hit=251
+                                -&gt;  Hash  (cost=43.00..43.00 rows=2000 width=16) (actual time=0.219..0.220 rows=2000 loops=1)
+                                      Buckets: 2048  Batches: 1  Memory Usage: 110kB
+                                      Buffers: shared hit=23
+                                      -&gt;  Seq Scan on listings l_1  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.001..0.076 rows=2000 loops=1)
+                                            Buffers: shared hit=23
+                          -&gt;  Hash  (cost=49.00..49.00 rows=2000 width=8) (actual time=0.187..0.188 rows=2000 loops=1)
+                                Buckets: 2048  Batches: 1  Memory Usage: 95kB
+                                Buffers: shared hit=29
+                                -&gt;  Seq Scan on apartments p_1  (cost=0.00..49.00 rows=2000 width=8) (actual time=0.001..0.072 rows=2000 loops=1)
+                                      Buffers: shared hit=29
+                    -&gt;  Hash  (cost=62.54..62.54 rows=200 width=8) (actual time=0.217..0.218 rows=200 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                          Buffers: shared hit=26
+                          -&gt;  Hash Join  (cost=14.28..62.54 rows=200 width=8) (actual time=0.061..0.203 rows=200 loops=1)
+                                Hash Cond: (l.apartment_id = p.id)
+                                Buffers: shared hit=26
+                                -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.003..0.062 rows=2000 loops=1)
+                                      Buffers: shared hit=23
+                                -&gt;  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.051..0.051 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                      Buffers: shared hit=3
+                                      -&gt;  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.030..0.037 rows=200 loops=1)
+                                            Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=52
+Planning Time: 0.716 ms
+Execution Time: 1.110 ms
+</pre></article></section></details><details ><summary>Q5 · Спрос</summary>
+<section><article>
+<p><b>До · 9.995 мс</b> · 18670 блоков  · <a href="demand-before.txt">TXT</a></p>
+<pre>Limit  (cost=2108.01..2109.23 rows=10 width=36) (actual time=9.923..9.934 rows=5 loops=1)
+  Buffers: shared hit=18670
+  -&gt;  GroupAggregate  (cost=2108.01..2109.23 rows=10 width=36) (actual time=9.923..9.933 rows=5 loops=1)
+        Group Key: p.city, l.rental_type
+        Buffers: shared hit=18670
+        -&gt;  Sort  (cost=2108.01..2108.23 rows=90 width=28) (actual time=9.917..9.921 rows=81 loops=1)
+              Sort Key: p.city, l.rental_type, a.tenant_id
+              Sort Method: quicksort  Memory: 28kB
+              Buffers: shared hit=18670
+              -&gt;  Nested Loop  (cost=44.25..2105.09 rows=90 width=28) (actual time=0.129..9.875 rows=81 loops=1)
+                    Buffers: shared hit=18670
+                    -&gt;  Hash Join  (cost=43.83..92.09 rows=200 width=28) (actual time=0.061..0.270 rows=200 loops=1)
+                          Hash Cond: (l.apartment_id = p.id)
+                          Buffers: shared hit=54
+                          -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=26) (actual time=0.002..0.074 rows=2000 loops=1)
+                                Buffers: shared hit=23
+                          -&gt;  Hash  (cost=41.33..41.33 rows=200 width=18) (actual time=0.056..0.057 rows=200 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                Buffers: shared hit=31
+                                -&gt;  Bitmap Heap Scan on apartments p  (cost=9.83..41.33 rows=200 width=18) (actual time=0.016..0.036 rows=200 loops=1)
+                                      Recheck Cond: (landlord_id = &#39;1&#39;::bigint)
+                                      Heap Blocks: exact=29
+                                      Buffers: shared hit=31
+                                      -&gt;  Bitmap Index Scan on apartments_landlord_idx  (cost=0.00..9.78 rows=200 width=0) (actual time=0.010..0.010 rows=200 loops=1)
+                                            Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                            Buffers: shared hit=2
+                    -&gt;  Index Scan using applications_listing_idx on applications a  (cost=0.42..10.05 rows=1 width=16) (actual time=0.042..0.048 rows=0 loops=200)
+                          Index Cond: (listing_id = l.id)
+                          Filter: ((((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &gt;= (&#39;2025-02-01&#39;::cstring)::date) AND (((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &lt; (&#39;2025-02-08&#39;::cstring)::date))
+                          Rows Removed by Filter: 90
+                          Buffers: shared hit=18616
+Planning:
+  Buffers: shared hit=26
+Planning Time: 0.344 ms
+Execution Time: 9.995 ms
+</pre></article><article>
+<p><b>После · 0.474 мс</b> · 305 блоков  · <a href="demand-after.txt">TXT</a></p>
+<pre>Limit  (cost=1310.01..1311.09 rows=10 width=36) (actual time=0.397..0.405 rows=5 loops=1)
+  Buffers: shared hit=305
+  -&gt;  GroupAggregate  (cost=1310.01..1311.09 rows=10 width=36) (actual time=0.396..0.405 rows=5 loops=1)
+        Group Key: p.city, l.rental_type
+        Buffers: shared hit=305
+        -&gt;  Sort  (cost=1310.01..1310.21 rows=78 width=28) (actual time=0.392..0.395 rows=81 loops=1)
+              Sort Key: p.city, l.rental_type, a.tenant_id
+              Sort Method: quicksort  Memory: 28kB
+              Buffers: shared hit=305
+              -&gt;  Hash Join  (cost=95.02..1307.56 rows=78 width=28) (actual time=0.244..0.354 rows=81 loops=1)
+                    Hash Cond: (a.listing_id = l.id)
+                    Buffers: shared hit=305
+                    -&gt;  Index Scan using applications_submitted_listing_idx on applications a  (cost=0.43..1209.26 rows=781 width=16) (actual time=0.009..0.083 rows=765 loops=1)
+                          Index Cond: ((((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &gt;= (&#39;2025-02-01&#39;::cstring)::date) AND (((created_at AT TIME ZONE &#39;Europe/Moscow&#39;::text))::date &lt; (&#39;2025-02-08&#39;::cstring)::date))
+                          Buffers: shared hit=251
+                    -&gt;  Hash  (cost=92.09..92.09 rows=200 width=28) (actual time=0.233..0.233 rows=200 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                          Buffers: shared hit=54
+                          -&gt;  Hash Join  (cost=43.83..92.09 rows=200 width=28) (actual time=0.058..0.206 rows=200 loops=1)
+                                Hash Cond: (l.apartment_id = p.id)
+                                Buffers: shared hit=54
+                                -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=26) (actual time=0.003..0.062 rows=2000 loops=1)
+                                      Buffers: shared hit=23
+                                -&gt;  Hash  (cost=41.33..41.33 rows=200 width=18) (actual time=0.053..0.053 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                      Buffers: shared hit=31
+                                      -&gt;  Bitmap Heap Scan on apartments p  (cost=9.83..41.33 rows=200 width=18) (actual time=0.013..0.033 rows=200 loops=1)
+                                            Recheck Cond: (landlord_id = &#39;1&#39;::bigint)
+                                            Heap Blocks: exact=29
+                                            Buffers: shared hit=31
+                                            -&gt;  Bitmap Index Scan on apartments_landlord_idx  (cost=0.00..9.78 rows=200 width=0) (actual time=0.010..0.010 rows=200 loops=1)
+                                                  Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                                  Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=26
+Planning Time: 0.372 ms
+Execution Time: 0.474 ms
+</pre></article></section></details><details ><summary>Q4 · Отмены</summary>
+<section><article>
+<p><b>До · 12.699 мс</b> · 1661 блоков  · <a href="cancellations-before.txt">TXT</a></p>
+<pre>Limit  (cost=4170.83..4171.76 rows=1 width=34) (actual time=11.062..12.616 rows=2 loops=1)
+  Buffers: shared hit=1661
+  -&gt;  Finalize GroupAggregate  (cost=4170.83..4171.76 rows=1 width=34) (actual time=11.061..12.615 rows=2 loops=1)
+        Group Key: l.rental_type
+        Filter: (count(*) FILTER (WHERE (c.status = &#39;CANCELLED&#39;::text)) &gt; 0)
+        Buffers: shared hit=1661
+        -&gt;  Gather Merge  (cost=4170.83..4171.70 rows=2 width=26) (actual time=11.051..12.606 rows=4 loops=1)
+              Workers Planned: 1
+              Workers Launched: 1
+              Buffers: shared hit=1661
+              -&gt;  Partial GroupAggregate  (cost=3170.82..3171.47 rows=2 width=26) (actual time=9.126..9.130 rows=2 loops=2)
+                    Group Key: l.rental_type
+                    Buffers: shared hit=1661
+                    -&gt;  Sort  (cost=3170.82..3170.95 rows=50 width=20) (actual time=9.120..9.122 rows=32 loops=2)
+                          Sort Key: l.rental_type
+                          Sort Method: quicksort  Memory: 26kB
+                          Buffers: shared hit=1661
+                          Worker 0:  Sort Method: quicksort  Memory: 26kB
+                          -&gt;  Nested Loop  (cost=14.97..3169.41 rows=50 width=20) (actual time=5.894..9.094 rows=32 loops=2)
+                                Buffers: shared hit=1652
+                                -&gt;  Nested Loop  (cost=14.70..3154.63 rows=50 width=18) (actual time=5.885..9.044 rows=32 loops=2)
+                                      Buffers: shared hit=1456
+                                      -&gt;  Hash Join  (cost=14.28..2859.34 rows=50 width=18) (actual time=5.868..8.979 rows=32 loops=2)
+                                            Hash Cond: (c.apartment_id = p.id)
+                                            Buffers: shared hit=1195
+                                            -&gt;  Parallel Seq Scan on contracts c  (cost=0.00..2843.75 rows=500 width=26) (actual time=5.774..8.869 rows=324 loops=2)
+                                                  Filter: ((start_date &gt;= (&#39;2025-02-01&#39;::cstring)::date) AND (start_date &lt; (&#39;2025-02-08&#39;::cstring)::date))
+                                                  Rows Removed by Filter: 56516
+                                                  Buffers: shared hit=1172
+                                            -&gt;  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.056..0.056 rows=200 loops=2)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                                  Buffers: shared hit=7
+                                                  -&gt;  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.032..0.039 rows=200 loops=2)
+                                                        Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                                        Heap Fetches: 0
+                                                        Buffers: shared hit=7
+                                      -&gt;  Index Scan using applications_pkey on applications a  (cost=0.42..5.91 rows=1 width=16) (actual time=0.002..0.002 rows=1 loops=65)
+                                            Index Cond: (id = c.application_id)
+                                            Buffers: shared hit=261
+                                -&gt;  Index Scan using listings_pkey on listings l  (cost=0.28..0.30 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=65)
+                                      Index Cond: (id = a.listing_id)
+                                      Buffers: shared hit=196
+Planning:
+  Buffers: shared hit=42
+Planning Time: 0.566 ms
+Execution Time: 12.699 ms
+</pre></article><article>
+<p><b>После · 0.335 мс</b> · 467 блоков  · <a href="cancellations-after.txt">TXT</a></p>
+<pre>Limit  (cost=558.10..559.12 rows=1 width=34) (actual time=0.261..0.267 rows=2 loops=1)
+  Buffers: shared hit=467
+  -&gt;  GroupAggregate  (cost=558.10..559.12 rows=1 width=34) (actual time=0.261..0.266 rows=2 loops=1)
+        Group Key: l.rental_type
+        Filter: (count(*) FILTER (WHERE (c.status = &#39;CANCELLED&#39;::text)) &gt; 0)
+        Buffers: shared hit=467
+        -&gt;  Sort  (cost=558.10..558.30 rows=78 width=20) (actual time=0.254..0.256 rows=65 loops=1)
+              Sort Key: l.rental_type
+              Sort Method: quicksort  Memory: 27kB
+              Buffers: shared hit=467
+              -&gt;  Nested Loop  (cost=15.40..555.65 rows=78 width=20) (actual time=0.058..0.241 rows=65 loops=1)
+                    Buffers: shared hit=467
+                    -&gt;  Nested Loop  (cost=15.12..532.59 rows=78 width=18) (actual time=0.054..0.168 rows=65 loops=1)
+                          Buffers: shared hit=272
+                          -&gt;  Hash Join  (cost=14.71..56.40 rows=78 width=18) (actual time=0.049..0.111 rows=65 loops=1)
+                                Hash Cond: (c.apartment_id = p.id)
+                                Buffers: shared hit=12
+                                -&gt;  Index Only Scan using contracts_start_apartment_idx on contracts c  (cost=0.43..40.07 rows=782 width=26) (actual time=0.010..0.044 rows=647 loops=1)
+                                      Index Cond: ((start_date &gt;= (&#39;2025-02-01&#39;::cstring)::date) AND (start_date &lt; (&#39;2025-02-08&#39;::cstring)::date))
+                                      Heap Fetches: 0
+                                      Buffers: shared hit=9
+                                -&gt;  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.032..0.032 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                      Buffers: shared hit=3
+                                      -&gt;  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.010..0.017 rows=200 loops=1)
+                                            Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=3
+                          -&gt;  Index Scan using applications_pkey on applications a  (cost=0.42..6.11 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=65)
+                                Index Cond: (id = c.application_id)
+                                Buffers: shared hit=260
+                    -&gt;  Index Scan using listings_pkey on listings l  (cost=0.28..0.30 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=65)
+                          Index Cond: (id = a.listing_id)
+                          Buffers: shared hit=195
+Planning:
+  Buffers: shared hit=43
+Planning Time: 0.469 ms
+Execution Time: 0.335 ms
+</pre></article></section></details><details ><summary>Q8 · Рейтинг квартир</summary>
+<section><article>
+<p><b>До · 22.782 мс</b> · 3124 блоков  · <a href="performance-before.txt">TXT</a></p>
+<pre>Limit  (cost=11254.34..11259.59 rows=100 width=56) (actual time=22.419..22.534 rows=100 loops=1)
+  Buffers: shared hit=3124
+  CTE stays
+    -&gt;  Gather  (cost=1082.70..5405.35 rows=1908 width=24) (actual time=11.978..14.354 rows=115 loops=1)
+          Workers Planned: 1
+          Workers Launched: 1
+          Buffers: shared hit=1736
+          -&gt;  Hash Join  (cost=82.70..4214.55 rows=1122 width=24) (actual time=10.273..12.315 rows=58 loops=2)
+                Hash Cond: (a_1.listing_id = l.id)
+                Buffers: shared hit=1736
+                -&gt;  Nested Loop  (cost=14.70..4143.59 rows=1122 width=32) (actual time=10.059..12.094 rows=58 loops=2)
+                      Buffers: shared hit=1690
+                      -&gt;  Hash Join  (cost=14.28..3054.73 rows=1122 width=32) (actual time=10.044..12.015 rows=58 loops=2)
+                            Hash Cond: (c_3.apartment_id = p_2.id)
+                            Buffers: shared hit=1229
+                            -&gt;  Parallel Seq Scan on contracts c_3  (cost=0.00..3010.93 rows=11222 width=32) (actual time=9.895..11.845 rows=502 loops=2)
+                                  Filter: ((status &lt;&gt; &#39;CANCELLED&#39;::text) AND (start_date &lt; (&#39;2025-02-08&#39;::cstring)::date) AND (end_date &gt; (&#39;2025-02-01&#39;::cstring)::date))
+                                  Rows Removed by Filter: 56337
+                                  Buffers: shared hit=1172
+                            -&gt;  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.055..0.055 rows=200 loops=2)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                  Buffers: shared hit=7
+                                  -&gt;  Index Only Scan using apartments_landlord_idx on apartments p_2  (cost=0.28..11.78 rows=200 width=8) (actual time=0.031..0.039 rows=200 loops=2)
+                                        Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                        Heap Fetches: 0
+                                        Buffers: shared hit=7
+                      -&gt;  Index Scan using applications_pkey on applications a_1  (cost=0.42..0.97 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=115)
+                            Index Cond: (id = c_3.application_id)
+                            Buffers: shared hit=461
+                -&gt;  Hash  (cost=43.00..43.00 rows=2000 width=8) (actual time=0.205..0.206 rows=2000 loops=2)
+                      Buckets: 2048  Batches: 1  Memory Usage: 95kB
+                      Buffers: shared hit=46
+                      -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=8) (actual time=0.005..0.084 rows=2000 loops=2)
+                            Buffers: shared hit=46
+  CTE started
+    -&gt;  CTE Scan on stays stays_1  (cost=0.00..52.47 rows=451 width=16) (actual time=11.979..14.337 rows=59 loops=1)
+          Filter: (start_date &gt;= (&#39;2025-02-01&#39;::cstring)::date)
+          Rows Removed by Filter: 56
+          Buffers: shared hit=1736
+  -&gt;  Result  (cost=5796.52..5807.02 rows=200 width=56) (actual time=22.418..22.477 rows=100 loops=1)
+        Buffers: shared hit=3124
+        -&gt;  Sort  (cost=5796.52..5797.02 rows=200 width=56) (actual time=22.414..22.420 rows=100 loops=1)
+              Sort Key: (dense_rank() OVER (?)), p.id
+              Sort Method: quicksort  Memory: 46kB
+              Buffers: shared hit=3124
+              -&gt;  WindowAgg  (cost=5782.89..5788.88 rows=200 width=56) (actual time=22.314..22.371 rows=200 loops=1)
+                    Buffers: shared hit=3124
+                    -&gt;  Sort  (cost=5782.88..5783.38 rows=200 width=88) (actual time=22.307..22.316 rows=200 loops=1)
+                          Sort Key: ((COALESCE((sum((sum(p_1.amount_kopecks)))), &#39;0&#39;::numeric))::bigint) DESC
+                          Sort Method: quicksort  Memory: 33kB
+                          Buffers: shared hit=3124
+                          -&gt;  Hash Right Join  (cost=5727.51..5775.23 rows=200 width=88) (actual time=22.250..22.291 rows=200 loops=1)
+                                Hash Cond: (stays.apartment_id = p.id)
+                                Buffers: shared hit=3124
+                                -&gt;  HashAggregate  (cost=81.09..100.17 rows=1908 width=16) (actual time=0.053..0.068 rows=115 loops=1)
+                                      Group Key: stays.apartment_id
+                                      Batches: 1  Memory Usage: 121kB
+                                      -&gt;  CTE Scan on stays  (cost=0.00..38.16 rows=1908 width=16) (actual time=0.000..0.005 rows=115 loops=1)
+                                -&gt;  Hash  (cost=5643.92..5643.92 rows=200 width=72) (actual time=22.188..22.191 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 17kB
+                                      Buffers: shared hit=3124
+                                      -&gt;  Merge Left Join  (cost=5614.55..5643.92 rows=200 width=72) (actual time=22.111..22.162 rows=200 loops=1)
+                                            Merge Cond: (p.id = c.apartment_id)
+                                            Buffers: shared hit=3124
+                                            -&gt;  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.014..0.023 rows=200 loops=1)
+                                                  Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=3
+                                            -&gt;  GroupAggregate  (cost=5614.28..5625.55 rows=451 width=72) (actual time=22.095..22.121 rows=59 loops=1)
+                                                  Group Key: c.apartment_id
+                                                  Buffers: shared hit=3121
+                                                  -&gt;  Sort  (cost=5614.28..5615.40 rows=451 width=72) (actual time=22.092..22.096 rows=59 loops=1)
+                                                        Sort Key: c.apartment_id
+                                                        Sort Method: quicksort  Memory: 27kB
+                                                        Buffers: shared hit=3121
+                                                        -&gt;  Merge Left Join  (cost=5554.46..5594.39 rows=451 width=72) (actual time=22.042..22.086 rows=59 loops=1)
+                                                              Merge Cond: (c.contract_id = p_1.contract_id)
+                                                              Buffers: shared hit=3121
+                                                              -&gt;  Merge Left Join  (cost=2945.49..2965.12 rows=451 width=48) (actual time=14.457..14.481 rows=59 loops=1)
+                                                                    Merge Cond: (c.contract_id = a.contract_id)
+                                                                    Buffers: shared hit=1972
+                                                                    -&gt;  Sort  (cost=28.90..30.03 rows=451 width=16) (actual time=14.361..14.363 rows=59 loops=1)
+                                                                          Sort Key: c.contract_id
+                                                                          Sort Method: quicksort  Memory: 26kB
+                                                                          Buffers: shared hit=1736
+                                                                          -&gt;  CTE Scan on started c  (cost=0.00..9.02 rows=451 width=16) (actual time=11.980..14.351 rows=59 loops=1)
+                                                                                Buffers: shared hit=1736
+                                                                    -&gt;  GroupAggregate  (cost=2916.58..2924.76 rows=409 width=40) (actual time=0.094..0.108 rows=59 loops=1)
+                                                                          Group Key: a.contract_id
+                                                                          Buffers: shared hit=236
+                                                                          -&gt;  Sort  (cost=2916.58..2917.61 rows=409 width=16) (actual time=0.090..0.093 rows=59 loops=1)
+                                                                                Sort Key: a.contract_id
+                                                                                Sort Method: quicksort  Memory: 26kB
+                                                                                Buffers: shared hit=236
+                                                                                -&gt;  Nested Loop  (cost=0.42..2898.84 rows=409 width=16) (actual time=0.017..0.081 rows=59 loops=1)
+                                                                                      Buffers: shared hit=236
+                                                                                      -&gt;  CTE Scan on started c_1  (cost=0.00..9.02 rows=451 width=8) (actual time=0.000..0.003 rows=59 loops=1)
+                                                                                      -&gt;  Index Scan using accruals_schedule_idx on accruals a  (cost=0.42..6.40 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=59)
+                                                                                            Index Cond: (contract_id = c_1.contract_id)
+                                                                                            Filter: (status = &#39;OPEN&#39;::text)
+                                                                                            Buffers: shared hit=236
+                                                              -&gt;  GroupAggregate  (cost=2608.97..2617.99 rows=451 width=40) (actual time=7.583..7.595 rows=59 loops=1)
+                                                                    Group Key: p_1.contract_id
+                                                                    Buffers: shared hit=1149
+                                                                    -&gt;  Sort  (cost=2608.97..2610.10 rows=451 width=16) (actual time=7.578..7.581 rows=59 loops=1)
+                                                                          Sort Key: p_1.contract_id
+                                                                          Sort Method: quicksort  Memory: 26kB
+                                                                          Buffers: shared hit=1149
+                                                                          -&gt;  Hash Join  (cost=14.66..2589.09 rows=451 width=16) (actual time=5.780..7.568 rows=59 loops=1)
+                                                                                Hash Cond: (p_1.contract_id = c_2.contract_id)
+                                                                                Buffers: shared hit=1149
+                                                                                -&gt;  Seq Scan on payments p_1  (cost=0.00..2182.40 rows=103340 width=16) (actual time=0.006..4.289 rows=103340 loops=1)
+                                                                                      Buffers: shared hit=1149
+                                                                                -&gt;  Hash  (cost=9.02..9.02 rows=451 width=8) (actual time=0.009..0.009 rows=59 loops=1)
+                                                                                      Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                                                                      -&gt;  CTE Scan on started c_2  (cost=0.00..9.02 rows=451 width=8) (actual time=0.000..0.003 rows=59 loops=1)
+Planning:
+  Buffers: shared hit=56
+Planning Time: 0.965 ms
+Execution Time: 22.782 ms
+</pre></article><article>
+<p><b>После · 23.021 мс</b> · 3181 блоков  · <a href="performance-after.txt">TXT</a></p>
+<pre>Limit  (cost=11353.64..11358.89 rows=100 width=56) (actual time=22.626..22.746 rows=100 loops=1)
+  Buffers: shared hit=3181
+  CTE stays
+    -&gt;  Gather  (cost=1082.70..5495.20 rows=1906 width=24) (actual time=11.911..14.251 rows=115 loops=1)
+          Workers Planned: 1
+          Workers Launched: 1
+          Buffers: shared hit=1793
+          -&gt;  Hash Join  (cost=82.70..4304.60 rows=1121 width=24) (actual time=10.188..12.277 rows=58 loops=2)
+                Hash Cond: (a_1.listing_id = l.id)
+                Buffers: shared hit=1793
+                -&gt;  Nested Loop  (cost=14.70..4233.65 rows=1121 width=32) (actual time=9.974..12.056 rows=58 loops=2)
+                      Buffers: shared hit=1747
+                      -&gt;  Hash Join  (cost=14.28..3111.71 rows=1121 width=32) (actual time=9.957..11.974 rows=58 loops=2)
+                            Hash Cond: (c_3.apartment_id = p_2.id)
+                            Buffers: shared hit=1286
+                            -&gt;  Parallel Seq Scan on contracts c_3  (cost=0.00..3067.93 rows=11215 width=32) (actual time=9.800..11.795 rows=502 loops=2)
+                                  Filter: ((status &lt;&gt; &#39;CANCELLED&#39;::text) AND (start_date &lt; (&#39;2025-02-08&#39;::cstring)::date) AND (end_date &gt; (&#39;2025-02-01&#39;::cstring)::date))
+                                  Rows Removed by Filter: 56337
+                                  Buffers: shared hit=1229
+                            -&gt;  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.055..0.056 rows=200 loops=2)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                  Buffers: shared hit=7
+                                  -&gt;  Index Only Scan using apartments_landlord_idx on apartments p_2  (cost=0.28..11.78 rows=200 width=8) (actual time=0.033..0.040 rows=200 loops=2)
+                                        Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                        Heap Fetches: 0
+                                        Buffers: shared hit=7
+                      -&gt;  Index Scan using applications_pkey on applications a_1  (cost=0.42..1.00 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=115)
+                            Index Cond: (id = c_3.application_id)
+                            Buffers: shared hit=461
+                -&gt;  Hash  (cost=43.00..43.00 rows=2000 width=8) (actual time=0.205..0.206 rows=2000 loops=2)
+                      Buckets: 2048  Batches: 1  Memory Usage: 95kB
+                      Buffers: shared hit=46
+                      -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=8) (actual time=0.005..0.086 rows=2000 loops=2)
+                            Buffers: shared hit=46
+  CTE started
+    -&gt;  CTE Scan on stays stays_1  (cost=0.00..52.42 rows=453 width=16) (actual time=11.913..14.234 rows=59 loops=1)
+          Filter: (start_date &gt;= (&#39;2025-02-01&#39;::cstring)::date)
+          Rows Removed by Filter: 56
+          Buffers: shared hit=1793
+  -&gt;  Result  (cost=5806.02..5816.52 rows=200 width=56) (actual time=22.625..22.685 rows=100 loops=1)
+        Buffers: shared hit=3181
+        -&gt;  Sort  (cost=5806.02..5806.52 rows=200 width=56) (actual time=22.620..22.626 rows=100 loops=1)
+              Sort Key: (dense_rank() OVER (?)), p.id
+              Sort Method: quicksort  Memory: 46kB
+              Buffers: shared hit=3181
+              -&gt;  WindowAgg  (cost=5792.40..5798.38 rows=200 width=56) (actual time=22.517..22.574 rows=200 loops=1)
+                    Buffers: shared hit=3181
+                    -&gt;  Sort  (cost=5792.38..5792.88 rows=200 width=88) (actual time=22.509..22.519 rows=200 loops=1)
+                          Sort Key: ((COALESCE((sum((sum(p_1.amount_kopecks)))), &#39;0&#39;::numeric))::bigint) DESC
+                          Sort Method: quicksort  Memory: 33kB
+                          Buffers: shared hit=3181
+                          -&gt;  Hash Right Join  (cost=5737.06..5784.74 rows=200 width=88) (actual time=22.449..22.490 rows=200 loops=1)
+                                Hash Cond: (stays.apartment_id = p.id)
+                                Buffers: shared hit=3181
+                                -&gt;  HashAggregate  (cost=81.00..100.06 rows=1906 width=16) (actual time=0.051..0.066 rows=115 loops=1)
+                                      Group Key: stays.apartment_id
+                                      Batches: 1  Memory Usage: 121kB
+                                      -&gt;  CTE Scan on stays  (cost=0.00..38.12 rows=1906 width=16) (actual time=0.001..0.005 rows=115 loops=1)
+                                -&gt;  Hash  (cost=5653.55..5653.55 rows=200 width=72) (actual time=22.390..22.394 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 17kB
+                                      Buffers: shared hit=3181
+                                      -&gt;  Merge Left Join  (cost=5624.12..5653.55 rows=200 width=72) (actual time=22.310..22.362 rows=200 loops=1)
+                                            Merge Cond: (p.id = c.apartment_id)
+                                            Buffers: shared hit=3181
+                                            -&gt;  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.012..0.021 rows=200 loops=1)
+                                                  Index Cond: (landlord_id = &#39;1&#39;::bigint)
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=3
+                                            -&gt;  GroupAggregate  (cost=5623.84..5635.16 rows=453 width=72) (actual time=22.297..22.323 rows=59 loops=1)
+                                                  Group Key: c.apartment_id
+                                                  Buffers: shared hit=3178
+                                                  -&gt;  Sort  (cost=5623.84..5624.97 rows=453 width=72) (actual time=22.293..22.298 rows=59 loops=1)
+                                                        Sort Key: c.apartment_id
+                                                        Sort Method: quicksort  Memory: 27kB
+                                                        Buffers: shared hit=3178
+                                                        -&gt;  Merge Left Join  (cost=5563.78..5603.85 rows=453 width=72) (actual time=22.241..22.286 rows=59 loops=1)
+                                                              Merge Cond: (c.contract_id = p_1.contract_id)
+                                                              Buffers: shared hit=3178
+                                                              -&gt;  Merge Left Join  (cost=2954.62..2974.31 rows=453 width=48) (actual time=14.361..14.386 rows=59 loops=1)
+                                                                    Merge Cond: (c.contract_id = a.contract_id)
+                                                                    Buffers: shared hit=2029
+                                                                    -&gt;  Sort  (cost=29.04..30.18 rows=453 width=16) (actual time=14.256..14.258 rows=59 loops=1)
+                                                                          Sort Key: c.contract_id
+                                                                          Sort Method: quicksort  Memory: 26kB
+                                                                          Buffers: shared hit=1793
+                                                                          -&gt;  CTE Scan on started c  (cost=0.00..9.06 rows=453 width=16) (actual time=11.914..14.245 rows=59 loops=1)
+                                                                                Buffers: shared hit=1793
+                                                                    -&gt;  GroupAggregate  (cost=2925.57..2933.77 rows=410 width=40) (actual time=0.103..0.118 rows=59 loops=1)
+                                                                          Group Key: a.contract_id
+                                                                          Buffers: shared hit=236
+                                                                          -&gt;  Sort  (cost=2925.57..2926.60 rows=410 width=16) (actual time=0.098..0.101 rows=59 loops=1)
+                                                                                Sort Key: a.contract_id
+                                                                                Sort Method: quicksort  Memory: 26kB
+                                                                                Buffers: shared hit=236
+                                                                                -&gt;  Nested Loop  (cost=0.42..2907.78 rows=410 width=16) (actual time=0.014..0.082 rows=59 loops=1)
+                                                                                      Buffers: shared hit=236
+                                                                                      -&gt;  CTE Scan on started c_1  (cost=0.00..9.06 rows=453 width=8) (actual time=0.000..0.003 rows=59 loops=1)
+                                                                                      -&gt;  Index Scan using accruals_schedule_idx on accruals a  (cost=0.42..6.39 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=59)
+                                                                                            Index Cond: (contract_id = c_1.contract_id)
+                                                                                            Filter: (status = &#39;OPEN&#39;::text)
+                                                                                            Buffers: shared hit=236
+                                                              -&gt;  GroupAggregate  (cost=2609.16..2618.22 rows=453 width=40) (actual time=7.878..7.891 rows=59 loops=1)
+                                                                    Group Key: p_1.contract_id
+                                                                    Buffers: shared hit=1149
+                                                                    -&gt;  Sort  (cost=2609.16..2610.29 rows=453 width=16) (actual time=7.873..7.875 rows=59 loops=1)
+                                                                          Sort Key: p_1.contract_id
+                                                                          Sort Method: quicksort  Memory: 26kB
+                                                                          Buffers: shared hit=1149
+                                                                          -&gt;  Hash Join  (cost=14.72..2589.18 rows=453 width=16) (actual time=6.088..7.862 rows=59 loops=1)
+                                                                                Hash Cond: (p_1.contract_id = c_2.contract_id)
+                                                                                Buffers: shared hit=1149
+                                                                                -&gt;  Seq Scan on payments p_1  (cost=0.00..2182.40 rows=103340 width=16) (actual time=0.004..4.309 rows=103340 loops=1)
+                                                                                      Buffers: shared hit=1149
+                                                                                -&gt;  Hash  (cost=9.06..9.06 rows=453 width=8) (actual time=0.011..0.011 rows=59 loops=1)
+                                                                                      Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                                                                      -&gt;  CTE Scan on started c_2  (cost=0.00..9.06 rows=453 width=8) (actual time=0.000..0.003 rows=59 loops=1)
+Planning:
+  Buffers: shared hit=57
+Planning Time: 1.021 ms
+Execution Time: 23.021 ms
+</pre></article></section></details><details ><summary>Вставка 500 заявок</summary>
+<section><article>
+<p><b>До · 15.733 мс</b> · 4531 блоков · WAL 176737 Б · <a href="insert_applications-before.txt">TXT</a></p>
+<pre>Insert on applications  (cost=0.28..24.78 rows=0 width=0) (actual time=1.650..1.651 rows=0 loops=1)
+  Buffers: shared hit=4531 dirtied=9 written=9
+  WAL: records=2019 bytes=176737
+  -&gt;  Subquery Scan on &#34;*SELECT*&#34;  (cost=0.28..24.78 rows=500 width=80) (actual time=0.015..0.196 rows=500 loops=1)
+        Buffers: shared hit=509
+        WAL: records=15 bytes=1485
+        -&gt;  Limit  (cost=0.28..23.53 rows=500 width=40) (actual time=0.012..0.085 rows=500 loops=1)
+              Buffers: shared hit=9
+              -&gt;  Index Scan using listings_pkey on listings  (cost=0.28..93.28 rows=2000 width=40) (actual time=0.011..0.063 rows=500 loops=1)
+                    Buffers: shared hit=9
+Planning Time: 0.070 ms
+Trigger for constraint applications_listing_id_fkey: time=6.904 calls=500
+Trigger for constraint applications_tenant_id_fkey: time=7.098 calls=500
+Execution Time: 15.733 ms
+</pre></article><article>
+<p><b>После · 16.163 мс</b> · 6034 блоков · WAL 229377 Б · <a href="insert_applications-after.txt">TXT</a></p>
+<pre>Insert on applications  (cost=0.28..24.78 rows=0 width=0) (actual time=2.082..2.082 rows=0 loops=1)
+  Buffers: shared hit=6034 dirtied=5 written=5
+  WAL: records=2520 bytes=229377
+  -&gt;  Subquery Scan on &#34;*SELECT*&#34;  (cost=0.28..24.78 rows=500 width=80) (actual time=0.016..0.185 rows=500 loops=1)
+        Buffers: shared hit=509
+        WAL: records=15 bytes=1485
+        -&gt;  Limit  (cost=0.28..23.53 rows=500 width=40) (actual time=0.014..0.086 rows=500 loops=1)
+              Buffers: shared hit=9
+              -&gt;  Index Scan using listings_pkey on listings  (cost=0.28..93.28 rows=2000 width=40) (actual time=0.013..0.064 rows=500 loops=1)
+                    Buffers: shared hit=9
+Planning Time: 0.045 ms
+Trigger for constraint applications_listing_id_fkey: time=6.804 calls=500
+Trigger for constraint applications_tenant_id_fkey: time=7.185 calls=500
+Execution Time: 16.163 ms
+</pre></article></section></details><details ><summary>Вставка 500 договоров</summary>
+<section><article>
+<p><b>До · 35.446 мс</b> · 13242 блоков · WAL 205672 Б · <a href="insert_contracts-before.txt">TXT</a></p>
+<pre>Insert on contracts  (cost=68.42..95.40 rows=0 width=0) (actual time=21.674..21.675 rows=0 loops=1)
+  Buffers: shared hit=13242 dirtied=7 written=7
+  WAL: records=2531 bytes=205672
+  -&gt;  Hash Join  (cost=68.42..95.40 rows=437 width=72) (actual time=0.233..0.718 rows=500 loops=1)
+        Hash Cond: (a.listing_id = l.id)
+        Buffers: shared hit=534
+        WAL: records=15 bytes=1485
+        -&gt;  Index Scan using applications_pkey on applications a  (cost=0.42..24.07 rows=437 width=32) (actual time=0.007..0.078 rows=500 loops=1)
+              Index Cond: (id &lt; 0)
+              Buffers: shared hit=11
+        -&gt;  Hash  (cost=43.00..43.00 rows=2000 width=16) (actual time=0.215..0.215 rows=2000 loops=1)
+              Buckets: 2048  Batches: 1  Memory Usage: 110kB
+              Buffers: shared hit=23
+              -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.004..0.082 rows=2000 loops=1)
+                    Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=22
+Planning Time: 0.186 ms
+Trigger for constraint contracts_application_id_fkey: time=6.848 calls=500
+Trigger for constraint contracts_apartment_id_fkey: time=6.770 calls=500
+Trigger contracts_check_terms: time=11.773 calls=500
+Execution Time: 35.446 ms
+</pre></article><article>
+<p><b>После · 36.252 мс</b> · 14594 блоков · WAL 256174 Б · <a href="insert_contracts-after.txt">TXT</a></p>
+<pre>Insert on contracts  (cost=68.42..94.02 rows=0 width=0) (actual time=22.495..22.496 rows=0 loops=1)
+  Buffers: shared hit=14594 dirtied=1 written=1
+  WAL: records=3041 bytes=256174
+  -&gt;  Hash Join  (cost=68.42..94.02 rows=382 width=72) (actual time=0.231..0.743 rows=500 loops=1)
+        Hash Cond: (a.listing_id = l.id)
+        Buffers: shared hit=535
+        WAL: records=15 bytes=1485
+        -&gt;  Index Scan using applications_pkey on applications a  (cost=0.42..23.11 rows=382 width=32) (actual time=0.007..0.082 rows=500 loops=1)
+              Index Cond: (id &lt; 0)
+              Buffers: shared hit=12
+        -&gt;  Hash  (cost=43.00..43.00 rows=2000 width=16) (actual time=0.213..0.213 rows=2000 loops=1)
+              Buckets: 2048  Batches: 1  Memory Usage: 110kB
+              Buffers: shared hit=23
+              -&gt;  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.003..0.080 rows=2000 loops=1)
+                    Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=22
+Planning Time: 0.204 ms
+Trigger for constraint contracts_application_id_fkey: time=6.949 calls=500
+Trigger for constraint contracts_apartment_id_fkey: time=6.691 calls=500
+Trigger contracts_check_terms: time=12.217 calls=500
+Execution Time: 36.252 ms
+</pre></article></section></details>
+</main></html>

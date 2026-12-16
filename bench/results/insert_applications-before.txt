@@ -1,0 +1,14 @@
+Insert on applications  (cost=0.28..24.78 rows=0 width=0) (actual time=1.650..1.651 rows=0 loops=1)
+  Buffers: shared hit=4531 dirtied=9 written=9
+  WAL: records=2019 bytes=176737
+  ->  Subquery Scan on "*SELECT*"  (cost=0.28..24.78 rows=500 width=80) (actual time=0.015..0.196 rows=500 loops=1)
+        Buffers: shared hit=509
+        WAL: records=15 bytes=1485
+        ->  Limit  (cost=0.28..23.53 rows=500 width=40) (actual time=0.012..0.085 rows=500 loops=1)
+              Buffers: shared hit=9
+              ->  Index Scan using listings_pkey on listings  (cost=0.28..93.28 rows=2000 width=40) (actual time=0.011..0.063 rows=500 loops=1)
+                    Buffers: shared hit=9
+Planning Time: 0.070 ms
+Trigger for constraint applications_listing_id_fkey: time=6.904 calls=500
+Trigger for constraint applications_tenant_id_fkey: time=7.098 calls=500
+Execution Time: 15.733 ms

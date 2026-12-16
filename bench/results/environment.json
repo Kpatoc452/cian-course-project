@@ -1,0 +1,1 @@
+{"PostgreSQL" : "PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit", "shared_buffers" : "128MB", "work_mem" : "4MB", "block_size" : "8192", "max_parallel_workers_per_gather" : "2", "users" : 10200, "apartments" : 2000, "listings" : 2000, "applications" : 180000, "contracts" : 113679, "accruals" : 113679, "payments" : 103340}

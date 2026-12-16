@@ -1,0 +1,50 @@
+Limit  (cost=1431.75..1437.25 rows=100 width=48) (actual time=0.941..0.988 rows=100 loops=1)
+  Buffers: shared hit=329
+  ->  GroupAggregate  (cost=1431.75..1442.75 rows=200 width=48) (actual time=0.940..0.983 rows=100 loops=1)
+        Group Key: l.id
+        Buffers: shared hit=329
+        ->  Sort  (cost=1431.75..1432.25 rows=200 width=25) (actual time=0.934..0.938 rows=101 loops=1)
+              Sort Key: l.id
+              Sort Method: quicksort  Memory: 31kB
+              Buffers: shared hit=329
+              ->  Hash Right Join  (cost=207.47..1424.11 rows=200 width=25) (actual time=0.656..0.910 rows=200 loops=1)
+                    Hash Cond: (a.listing_id = l.id)
+                    Buffers: shared hit=329
+                    ->  Hash Join  (cost=142.43..1355.36 rows=781 width=25) (actual time=0.431..0.647 rows=765 loops=1)
+                          Hash Cond: (l_1.apartment_id = p_1.id)
+                          Buffers: shared hit=303
+                          ->  Hash Join  (cost=68.43..1279.31 rows=781 width=33) (actual time=0.237..0.399 rows=765 loops=1)
+                                Hash Cond: (a.listing_id = l_1.id)
+                                Buffers: shared hit=274
+                                ->  Index Scan using applications_submitted_listing_idx on applications a  (cost=0.43..1209.26 rows=781 width=25) (actual time=0.011..0.096 rows=765 loops=1)
+                                      Index Cond: ((((created_at AT TIME ZONE 'Europe/Moscow'::text))::date >= ('2025-02-01'::cstring)::date) AND (((created_at AT TIME ZONE 'Europe/Moscow'::text))::date < ('2025-02-08'::cstring)::date))
+                                      Buffers: shared hit=251
+                                ->  Hash  (cost=43.00..43.00 rows=2000 width=16) (actual time=0.219..0.220 rows=2000 loops=1)
+                                      Buckets: 2048  Batches: 1  Memory Usage: 110kB
+                                      Buffers: shared hit=23
+                                      ->  Seq Scan on listings l_1  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.001..0.076 rows=2000 loops=1)
+                                            Buffers: shared hit=23
+                          ->  Hash  (cost=49.00..49.00 rows=2000 width=8) (actual time=0.187..0.188 rows=2000 loops=1)
+                                Buckets: 2048  Batches: 1  Memory Usage: 95kB
+                                Buffers: shared hit=29
+                                ->  Seq Scan on apartments p_1  (cost=0.00..49.00 rows=2000 width=8) (actual time=0.001..0.072 rows=2000 loops=1)
+                                      Buffers: shared hit=29
+                    ->  Hash  (cost=62.54..62.54 rows=200 width=8) (actual time=0.217..0.218 rows=200 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                          Buffers: shared hit=26
+                          ->  Hash Join  (cost=14.28..62.54 rows=200 width=8) (actual time=0.061..0.203 rows=200 loops=1)
+                                Hash Cond: (l.apartment_id = p.id)
+                                Buffers: shared hit=26
+                                ->  Seq Scan on listings l  (cost=0.00..43.00 rows=2000 width=16) (actual time=0.003..0.062 rows=2000 loops=1)
+                                      Buffers: shared hit=23
+                                ->  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.051..0.051 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                      Buffers: shared hit=3
+                                      ->  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.030..0.037 rows=200 loops=1)
+                                            Index Cond: (landlord_id = '1'::bigint)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=52
+Planning Time: 0.716 ms
+Execution Time: 1.110 ms

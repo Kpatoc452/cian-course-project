@@ -1,0 +1,3 @@
+owner_email,city,address,rooms,area_m2,description
+owner-1@example.test,Казань,"ул. Баумана, д. 5, кв. 6",2,54,Рядом с метро
+owner-2@example.test,Москва,"ул. Полевая, д. 4, кв. 10",1,37,Балкон

@@ -1,0 +1,38 @@
+Limit  (cost=558.10..559.12 rows=1 width=34) (actual time=0.261..0.267 rows=2 loops=1)
+  Buffers: shared hit=467
+  ->  GroupAggregate  (cost=558.10..559.12 rows=1 width=34) (actual time=0.261..0.266 rows=2 loops=1)
+        Group Key: l.rental_type
+        Filter: (count(*) FILTER (WHERE (c.status = 'CANCELLED'::text)) > 0)
+        Buffers: shared hit=467
+        ->  Sort  (cost=558.10..558.30 rows=78 width=20) (actual time=0.254..0.256 rows=65 loops=1)
+              Sort Key: l.rental_type
+              Sort Method: quicksort  Memory: 27kB
+              Buffers: shared hit=467
+              ->  Nested Loop  (cost=15.40..555.65 rows=78 width=20) (actual time=0.058..0.241 rows=65 loops=1)
+                    Buffers: shared hit=467
+                    ->  Nested Loop  (cost=15.12..532.59 rows=78 width=18) (actual time=0.054..0.168 rows=65 loops=1)
+                          Buffers: shared hit=272
+                          ->  Hash Join  (cost=14.71..56.40 rows=78 width=18) (actual time=0.049..0.111 rows=65 loops=1)
+                                Hash Cond: (c.apartment_id = p.id)
+                                Buffers: shared hit=12
+                                ->  Index Only Scan using contracts_start_apartment_idx on contracts c  (cost=0.43..40.07 rows=782 width=26) (actual time=0.010..0.044 rows=647 loops=1)
+                                      Index Cond: ((start_date >= ('2025-02-01'::cstring)::date) AND (start_date < ('2025-02-08'::cstring)::date))
+                                      Heap Fetches: 0
+                                      Buffers: shared hit=9
+                                ->  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.032..0.032 rows=200 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                      Buffers: shared hit=3
+                                      ->  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.010..0.017 rows=200 loops=1)
+                                            Index Cond: (landlord_id = '1'::bigint)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=3
+                          ->  Index Scan using applications_pkey on applications a  (cost=0.42..6.11 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=65)
+                                Index Cond: (id = c.application_id)
+                                Buffers: shared hit=260
+                    ->  Index Scan using listings_pkey on listings l  (cost=0.28..0.30 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=65)
+                          Index Cond: (id = a.listing_id)
+                          Buffers: shared hit=195
+Planning:
+  Buffers: shared hit=43
+Planning Time: 0.469 ms
+Execution Time: 0.335 ms

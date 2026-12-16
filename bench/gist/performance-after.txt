@@ -1,0 +1,114 @@
+Limit  (cost=2357.10..2362.35 rows=100 width=56) (actual time=7.521..7.586 rows=100 loops=1)
+  Buffers: shared hit=1991
+  CTE stays
+    ->  Nested Loop  (cost=59.29..1886.38 rows=104 width=24) (actual time=6.522..6.802 rows=115 loops=1)
+          Buffers: shared hit=1575
+          ->  Nested Loop  (cost=59.01..1855.68 rows=104 width=32) (actual time=6.504..6.727 rows=115 loops=1)
+                Buffers: shared hit=1344
+                ->  Hash Join  (cost=58.59..1278.42 rows=104 width=32) (actual time=6.466..6.582 rows=115 loops=1)
+                      Hash Cond: (c_3.apartment_id = p_2.id)
+                      Buffers: shared hit=884
+                      ->  Bitmap Heap Scan on contracts c_3  (cost=44.31..1261.42 rows=1035 width=32) (actual time=6.417..6.479 rows=1005 loops=1)
+                            Recheck Cond: ((daterange(start_date, end_date, '[)'::text) && daterange(('2025-02-01'::cstring)::date, ('2025-02-08'::cstring)::date, '[)'::text)) AND (status <> 'CANCELLED'::text))
+                            Heap Blocks: exact=30
+                            Buffers: shared hit=881
+                            ->  Bitmap Index Scan on contracts_no_overlap  (cost=0.00..44.06 rows=1035 width=0) (actual time=6.402..6.403 rows=1005 loops=1)
+                                  Index Cond: (daterange(start_date, end_date, '[)'::text) && daterange(('2025-02-01'::cstring)::date, ('2025-02-08'::cstring)::date, '[)'::text))
+                                  Buffers: shared hit=851
+                      ->  Hash  (cost=11.78..11.78 rows=200 width=8) (actual time=0.036..0.036 rows=200 loops=1)
+                            Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                            Buffers: shared hit=3
+                            ->  Index Only Scan using apartments_landlord_idx on apartments p_2  (cost=0.28..11.78 rows=200 width=8) (actual time=0.009..0.016 rows=200 loops=1)
+                                  Index Cond: (landlord_id = '1'::bigint)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=3
+                ->  Index Scan using applications_pkey on applications a_1  (cost=0.42..5.55 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=115)
+                      Index Cond: (id = c_3.application_id)
+                      Buffers: shared hit=460
+          ->  Index Only Scan using listings_pkey on listings l  (cost=0.28..0.30 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=115)
+                Index Cond: (id = a_1.listing_id)
+                Heap Fetches: 0
+                Buffers: shared hit=231
+  CTE started
+    ->  CTE Scan on stays stays_1  (cost=0.00..2.86 rows=25 width=16) (actual time=0.001..0.018 rows=59 loops=1)
+          Filter: (start_date >= ('2025-02-01'::cstring)::date)
+          Rows Removed by Filter: 56
+  ->  Result  (cost=467.87..478.37 rows=200 width=56) (actual time=7.520..7.578 rows=100 loops=1)
+        Buffers: shared hit=1991
+        ->  Sort  (cost=467.87..468.37 rows=200 width=56) (actual time=7.515..7.519 rows=100 loops=1)
+              Sort Key: (dense_rank() OVER (?)), p.id
+              Sort Method: quicksort  Memory: 46kB
+              Buffers: shared hit=1991
+              ->  WindowAgg  (cost=454.24..460.22 rows=200 width=56) (actual time=7.407..7.464 rows=200 loops=1)
+                    Buffers: shared hit=1991
+                    ->  Sort  (cost=454.22..454.72 rows=200 width=88) (actual time=7.403..7.409 rows=200 loops=1)
+                          Sort Key: ((COALESCE((sum((sum(p_1.amount_kopecks)))), '0'::numeric))::bigint) DESC
+                          Sort Method: quicksort  Memory: 33kB
+                          Buffers: shared hit=1991
+                          ->  Merge Left Join  (cost=427.58..446.58 rows=200 width=88) (actual time=7.260..7.381 rows=200 loops=1)
+                                Merge Cond: (p.id = c.apartment_id)
+                                Buffers: shared hit=1991
+                                ->  Merge Left Join  (cost=5.84..22.88 rows=200 width=16) (actual time=6.883..6.956 rows=200 loops=1)
+                                      Merge Cond: (p.id = stays.apartment_id)
+                                      Buffers: shared hit=1578
+                                      ->  Index Only Scan using apartments_landlord_idx on apartments p  (cost=0.28..11.78 rows=200 width=8) (actual time=0.015..0.023 rows=200 loops=1)
+                                            Index Cond: (landlord_id = '1'::bigint)
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=3
+                                      ->  GroupAggregate  (cost=5.56..9.20 rows=104 width=16) (actual time=6.866..6.913 rows=115 loops=1)
+                                            Group Key: stays.apartment_id
+                                            Buffers: shared hit=1575
+                                            ->  Sort  (cost=5.56..5.82 rows=104 width=16) (actual time=6.857..6.860 rows=115 loops=1)
+                                                  Sort Key: stays.apartment_id
+                                                  Sort Method: quicksort  Memory: 28kB
+                                                  Buffers: shared hit=1575
+                                                  ->  CTE Scan on stays  (cost=0.00..2.08 rows=104 width=16) (actual time=6.524..6.827 rows=115 loops=1)
+                                                        Buffers: shared hit=1575
+                                ->  GroupAggregate  (cost=421.74..422.36 rows=25 width=72) (actual time=0.375..0.400 rows=59 loops=1)
+                                      Group Key: c.apartment_id
+                                      Buffers: shared hit=413
+                                      ->  Sort  (cost=421.74..421.80 rows=25 width=72) (actual time=0.371..0.374 rows=59 loops=1)
+                                            Sort Key: c.apartment_id
+                                            Sort Method: quicksort  Memory: 27kB
+                                            Buffers: shared hit=413
+                                            ->  Merge Left Join  (cost=418.93..421.16 rows=25 width=72) (actual time=0.317..0.357 rows=59 loops=1)
+                                                  Merge Cond: (c.contract_id = p_1.contract_id)
+                                                  Buffers: shared hit=413
+                                                  ->  Merge Left Join  (cost=209.85..210.95 rows=25 width=48) (actual time=0.236..0.257 rows=59 loops=1)
+                                                        Merge Cond: (c.contract_id = a.contract_id)
+                                                        Buffers: shared hit=236
+                                                        ->  Sort  (cost=1.08..1.14 rows=25 width=16) (actual time=0.032..0.034 rows=59 loops=1)
+                                                              Sort Key: c.contract_id
+                                                              Sort Method: quicksort  Memory: 26kB
+                                                              ->  CTE Scan on started c  (cost=0.00..0.50 rows=25 width=16) (actual time=0.002..0.025 rows=59 loops=1)
+                                                        ->  GroupAggregate  (cost=208.77..209.23 rows=23 width=40) (actual time=0.202..0.215 rows=59 loops=1)
+                                                              Group Key: a.contract_id
+                                                              Buffers: shared hit=236
+                                                              ->  Sort  (cost=208.77..208.83 rows=23 width=16) (actual time=0.199..0.201 rows=59 loops=1)
+                                                                    Sort Key: a.contract_id
+                                                                    Sort Method: quicksort  Memory: 26kB
+                                                                    Buffers: shared hit=236
+                                                                    ->  Nested Loop  (cost=0.28..208.25 rows=23 width=16) (actual time=0.024..0.191 rows=59 loops=1)
+                                                                          Buffers: shared hit=236
+                                                                          ->  CTE Scan on started c_1  (cost=0.00..0.50 rows=25 width=8) (actual time=0.000..0.003 rows=59 loops=1)
+                                                                          ->  Index Scan using accruals_no_overlap on accruals a  (cost=0.28..8.30 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=59)
+                                                                                Index Cond: (contract_id = c_1.contract_id)
+                                                                                Filter: (status = 'OPEN'::text)
+                                                                                Buffers: shared hit=236
+                                                  ->  GroupAggregate  (cost=209.08..209.58 rows=25 width=40) (actual time=0.080..0.092 rows=59 loops=1)
+                                                        Group Key: p_1.contract_id
+                                                        Buffers: shared hit=177
+                                                        ->  Sort  (cost=209.08..209.14 rows=25 width=16) (actual time=0.079..0.080 rows=59 loops=1)
+                                                              Sort Key: p_1.contract_id
+                                                              Sort Method: quicksort  Memory: 26kB
+                                                              Buffers: shared hit=177
+                                                              ->  Nested Loop  (cost=0.29..208.50 rows=25 width=16) (actual time=0.010..0.068 rows=59 loops=1)
+                                                                    Buffers: shared hit=177
+                                                                    ->  CTE Scan on started c_2  (cost=0.00..0.50 rows=25 width=8) (actual time=0.000..0.002 rows=59 loops=1)
+                                                                    ->  Index Scan using payments_contract_idx on payments p_1  (cost=0.29..8.31 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=59)
+                                                                          Index Cond: (contract_id = c_2.contract_id)
+                                                                          Buffers: shared hit=177
+Planning:
+  Buffers: shared hit=56
+Planning Time: 1.020 ms
+Execution Time: 7.833 ms

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL · Планы выполнения</title>
+<style>
+*{box-sizing:border-box}body{margin:3vw;background:#f0f4f6;color:#152e43;font:16px/1.5 system-ui}main{max-width:1800px;margin:auto}a{color:#006657}h1{line-height:1.1}details{background:white;border-radius:12px;margin:12px 0;padding:16px}summary{cursor:pointer;font-size:19px;font-weight:650}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:16px}article{min-width:0}b{color:#305d8c}article+article b{color:#007361}pre{background:#102336;color:#edfafc;padding:16px;border-radius:8px;overflow:auto;max-height:62vh;font:13px/1.6 monospace}label{cursor:pointer}main:has(input:checked) pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<main><strong>POSTGRESQL / EXPLAIN ANALYZE</strong>
+<h1>{{.Heading}}</h1>
+<p>Медианный прогон по времени выполнения. Блоки учитывают shared hit + read корневого узла.</p>
+<p><a href="samples.csv">Все замеры CSV</a> · <a href="environment.json">Параметры стенда</a></p>
+<label><input type="checkbox" checked> Переносить длинные строки</label>
+{{range $i,$query := .Queries}}<details {{if eq $i 0}}open{{end}}><summary>{{.Title}}</summary>
+<section>{{range .Panels}}<article>
+<p><b>{{.Title}} · {{printf "%.3f" .Time}} мс</b> · {{.Blocks}} блоков {{if .WAL}}· WAL {{.WAL}} Б{{end}} · <a href="{{.File}}">TXT</a></p>
+<pre>{{.Plan}}</pre></article>{{end}}</section></details>{{end}}
+</main></html>
