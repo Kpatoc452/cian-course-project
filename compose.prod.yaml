@@ -1,0 +1,42 @@
+services:
+  db:
+    mem_limit: 104m
+    memswap_limit: 616m
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=30
+      - -c
+      - work_mem=1MB
+      - -c
+      - maintenance_work_mem=16MB
+
+  api:
+    mem_limit: 32m
+    memswap_limit: 224m
+    restart: unless-stopped
+    environment:
+      GOMEMLIMIT: 20MiB
+      GOMAXPROCS: 1
+
+  migrate:
+    mem_limit: 24m
+    memswap_limit: 216m
+    environment:
+      GOMEMLIMIT: 16MiB
+      GOMAXPROCS: 1
+
+  frontend:
+    mem_limit: 20m
+    memswap_limit: 84m
+    restart: unless-stopped
+    environment:
+      NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE: "1"
+
+  swagger:
+    mem_limit: 20m
+    memswap_limit: 84m
+    restart: unless-stopped
