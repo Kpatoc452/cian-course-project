@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 450">
+  <defs>
+    <pattern id="window" width="48" height="52" patternUnits="userSpaceOnUse">
+      <rect width="48" height="52" fill="#eff6ff"/>
+      <path fill="#1355dc" d="M9 10h30v32H9z"/>
+      <path fill="#093ba3" d="M9 10h30v4H13v28H9z"/>
+      <path stroke="white" stroke-width="2" d="M28 10v32"/>
+    </pattern>
+    <pattern id="side" width="45" height="52" patternUnits="userSpaceOnUse">
+      <rect width="45" height="52" fill="#86b2ff"/>
+      <path fill="#0b42b6" d="M9 10h24v32H9z"/>
+      <path stroke="#bcd7ff" stroke-width="2" d="M18 10v32"/>
+    </pattern>
+    <pattern id="balcony" width="100" height="52" patternUnits="userSpaceOnUse">
+      <rect width="100" height="52" fill="#0c40b2"/>
+      <path fill="#5a92f5" d="M9 6h75v36H9z"/>
+      <path stroke="#d4e6ff" stroke-width="2" d="M28 6v36M55 6v36M0 26h100M7 26v20M17 26v20M27 26v20M37 26v20M47 26v20M57 26v20M67 26v20M77 26v20M87 26v20M97 26v20"/>
+      <path fill="white" d="M0 44h100v8H0z"/>
+    </pattern>
+  </defs>
+  <g stroke="#86b2ff" fill="none">
+    <path d="M0 163h94m-49-9h72m262-53h121m-80-9h46M0 321h63v-45h48m299-28h41v-44h49"/>
+    <path d="M114 81l12 5 12-10m-57 32 9 3 10-7m63-54 9 3 9-7" stroke="white" stroke-width="2"/>
+  </g>
+  <g transform="translate(288 55) skewY(22)">
+    <path fill="url(#side)" d="M0 0h135v430H0z"/>
+    <path fill="#b9d5ff" d="M0-9h139V1H0z"/>
+    <path fill="#1145a9" d="M0 0h135v5H0z"/>
+  </g>
+  <g transform="translate(96 132) skewY(-22)">
+    <path fill="url(#window)" d="M0 0h192v420H0z"/>
+    <path fill="url(#balcony)" d="M0 0h96v420H0z"/>
+    <path fill="white" d="M-4-9h196V1H-4z"/>
+    <path fill="#9fc5ff" d="M0 0h192v5H0z"/>
+  </g>
+  <g transform="translate(378 212) skewY(22)">
+    <path fill="url(#side)" d="M0 0h136v264H0z"/>
+    <path fill="#b9d5ff" d="M0-9h136V0H0z"/>
+  </g>
+  <g transform="translate(186 290) skewY(-22)">
+    <path fill="url(#window)" d="M0 0h192v264H0z"/>
+    <path fill="url(#balcony)" d="M96 0h96v264H96z"/>
+    <path fill="white" d="M-4-9h196V0H-4z"/>
+  </g>
+  <g transform="translate(54 294) skewY(22)">
+    <path fill="url(#side)" d="M0 0h90v182H0z"/>
+    <path fill="#b9d5ff" d="M0-9h94V0H0z"/>
+  </g>
+  <g transform="translate(-42 333) skewY(-22)">
+    <path fill="url(#window)" d="M0 0h96v182H0z"/>
+    <path fill="white" d="M0-9h96V0H0z"/>
+  </g>
+</svg>

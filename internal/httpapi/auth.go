@@ -12,6 +12,7 @@ import (
 
 type identity interface {
 	Authenticate(context.Context, string) (entity.Actor, error)
+	Register(context.Context, auth.Registration) (entity.User, error)
 	Login(context.Context, auth.Credentials) (auth.Session, error)
 	Logout(context.Context, string) error
 	Create(context.Context, entity.Actor, auth.Registration) (entity.User, error)
@@ -23,6 +24,14 @@ type identity interface {
 }
 
 func (rt *router) registerAuth() {
+	rt.handle("POST", "/register", nil, func(q request) (any, int, error) {
+		in, err := body[auth.Registration](q)
+		if err != nil {
+			return nil, 0, err
+		}
+		user, err := rt.users.Register(q.Context, in)
+		return user, http.StatusCreated, err
+	})
 	rt.handle("POST", "/login", nil, func(q request) (any, int, error) {
 		in, e := body[auth.Credentials](q)
 		if e != nil {

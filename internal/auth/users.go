@@ -31,18 +31,25 @@ func (s *Service) Bootstrap(ctx context.Context, email, password string) error {
 	if password == "" {
 		return fmt.Errorf("set ADMIN_PASSWORD (%d–%d bytes) for first startup", minPasswordBytes, maxPasswordBytes)
 	}
-	_, err = s.register(ctx, nil, Registration{Credentials{email, password}, "Administrator", entity.RoleAdmin})
+	_, err = s.createUser(ctx, nil, Registration{Credentials{email, password}, "Administrator", entity.RoleAdmin})
 	return err
+}
+
+func (s *Service) Register(ctx context.Context, in Registration) (entity.User, error) {
+	if in.Role != entity.RoleTenant && in.Role != entity.RoleLandlord {
+		return entity.User{}, core.ErrInvalid
+	}
+	return s.createUser(ctx, nil, in)
 }
 
 func (s *Service) Create(ctx context.Context, a entity.Actor, in Registration) (entity.User, error) {
 	if a.Role != entity.RoleAdmin {
 		return entity.User{}, core.ErrForbidden
 	}
-	return s.register(ctx, &a.ID, in)
+	return s.createUser(ctx, &a.ID, in)
 }
 
-func (s *Service) register(ctx context.Context, actor *int64, in Registration) (u entity.User, err error) {
+func (s *Service) createUser(ctx context.Context, actor *int64, in Registration) (u entity.User, err error) {
 	email := normalize(in.Email)
 	name := strings.TrimSpace(in.FullName)
 	addr, e := mail.ParseAddress(email)

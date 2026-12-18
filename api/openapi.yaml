@@ -13,7 +13,7 @@ tags:
   - name: Сервис
     description: Без авторизации
   - name: Сессии
-    description: Вход и выход
+    description: Регистрация, вход и выход
   - name: Администрирование
     description: ADMIN
   - name: Квартиры
@@ -53,6 +53,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+  /api/v1/register:
+    post:
+      tags:
+        - Сессии
+      summary: Зарегистрироваться
+      operationId: postRegister
+      description: Выберите TENANT (арендатор) или LANDLORD (арендодатель). После регистрации войдите через POST /api/v1/login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicRegistration'
+      responses:
+        '201':
+          description: Аккаунт создан. Токен выдаётся при входе.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          description: Электронная почта уже зарегистрирована
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
   /api/v1/login:
     post:
       tags:
@@ -138,7 +173,7 @@ paths:
     post:
       tags:
         - Администрирование
-      summary: Создать пользователя
+      summary: Создать пользователя от имени администратора
       operationId: postUsers
       requestBody:
         required: true
@@ -1489,6 +1524,34 @@ components:
             Введите пароль пользователя. Для администратора при первом запуске используйте ADMIN_PASSWORD из
             .env.
           example: Введите пароль
+    PublicRegistration:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - full_name
+        - role
+      properties:
+        email:
+          type: string
+          format: email
+          example: tenant@example.com
+        password:
+          type: string
+          format: password
+          description: Задайте новый пароль длиной 8–72 байта UTF-8.
+          example: ReplaceMe-123
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Иван Петров
+        role:
+          type: string
+          enum:
+            - TENANT
+            - LANDLORD
     Registration:
       type: object
       additionalProperties: false

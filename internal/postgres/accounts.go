@@ -21,11 +21,11 @@ func (s *Store) HasAdmin(ctx context.Context) (bool, error) {
 	return exists, err
 }
 
-// A nil actor identifies initial setup. Recheck under the lock in case
-// two instances observed an empty user table during startup.
 func (s *Store) AddUser(ctx context.Context, actor *int64, u entity.User, hash string) (entity.User, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if actor == nil {
+		// Only bootstrap needs to serialize concurrent attempts to create the first admin.
+		bootstrap := actor == nil && u.Role == entity.RoleAdmin
+		if bootstrap {
 			if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", adminLockID); err != nil {
 				return err
 			}
@@ -33,14 +33,17 @@ func (s *Store) AddUser(ctx context.Context, actor *int64, u entity.User, hash s
 			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM users WHERE role='ADMIN')").Scan(&exists); err != nil || exists {
 				return err
 			}
-
 		}
 		err := tx.QueryRow(ctx, "INSERT INTO users(email,password_hash,full_name,role) VALUES($1,$2,$3,$4) RETURNING id,role,full_name,email,blocked", u.Email, hash, u.FullName, u.Role).Scan(&u.ID, &u.Role, &u.FullName, &u.Email, &u.Blocked)
 
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, "INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES($1,'USER_CREATED','user',$2)", actor, u.ID)
+		action := "USER_CREATED"
+		if actor == nil && !bootstrap {
+			action = "USER_REGISTERED"
+		}
+		_, err = tx.Exec(ctx, "INSERT INTO audit_events(actor_id,action,entity_type,entity_id) VALUES($1,$2,'user',$3)", actor, action, u.ID)
 		return err
 	})
 	if err != nil {

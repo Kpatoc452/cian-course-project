@@ -1,0 +1,80 @@
+* {box-sizing:border-box; border-radius:0}
+:root {--blue:#1355dc; --line:#d5deeb; --ink:#101722}
+body {margin:0; background:#f3f6fb; font:15px/1.5 Arial,sans-serif; color:var(--ink)}
+[hidden] {display:none!important}
+h1,h2,p {margin:0}
+h1 {font-size:32px; letter-spacing:-1px; line-height:1.2}
+h2 {font-size:22px}
+p {color:#505e72; margin:10px 0}
+input,button,select,textarea {font:inherit; background:white; padding:11px 14px; border:1px solid var(--line); color:inherit}
+input,select,textarea {width:100%; min-width:0; font-weight:400}
+textarea {resize:vertical}
+::placeholder {color:#728096}
+:focus-visible {outline:2px solid var(--blue); outline-offset:2px}
+button {cursor:pointer; color:var(--blue); font-weight:600; padding:9px 16px}
+button:hover {background:#eef4ff; border-color:var(--blue)}
+button:disabled {opacity:.55; cursor:default}
+.primary {background:var(--blue); color:white; border-color:var(--blue)}
+.primary:hover {background:#0b40ac}
+form,label,.password {display:grid; gap:7px; min-width:0}
+form {gap:18px}
+label {font-weight:600; font-size:14px}
+label input,label select {font-size:16px}
+[role=alert]:not(:empty) {color:#962424; padding:10px 0}
+[role=alert]:empty {display:none}
+#login {width:min(980px,92%); margin:auto; min-height:552px; display:grid; grid-template-columns:1fr 1fr; background:white; border:1px solid #e1e7ef}
+body:has(#login:not([hidden])) {display:grid; min-height:100dvh; padding:32px 0}
+.cover {position:relative; overflow:hidden; background:var(--blue); color:white; padding:42px}
+.brand {display:flex; align-items:center; gap:13px; font-weight:700; font-size:24px; letter-spacing:-.7px}
+.brand:before {content:""; width:33px; height:34px; background:currentColor; clip-path:polygon(0 100%,0 28%,40% 0,40% 100%,52% 100%,52% 17%,100% 44%,100% 100%,82% 100%,82% 54%,70% 47%,70% 100%)}
+.cover img {position:absolute; width:100%; bottom:0; left:0}
+#signin {margin:auto; width:75%; padding:48px 0; gap:21px}
+#signin p {margin:-6px 0 4px}
+#signin [role=alert] {padding:0}
+#signin:has(#registration:not([hidden])) {gap:14px; padding:28px 0}
+#registration {display:grid; gap:14px; border:0; margin:0; padding:0; min-width:0}
+#switch-auth {margin-top:-6px; border-color:var(--blue)}
+#signin .primary {margin-top:7px; padding:13px; font-size:16px}
+.password {position:relative}
+.password input {padding-right:48px}
+#eye {position:absolute; inset:1px 1px 1px auto; padding:0 12px; color:#52637c; display:grid; place-items:center; border:none}
+#eye svg {width:22px}
+#eye[aria-pressed=false] .slash {display:none}
+.wrap {width:min(1160px,93%); margin:auto}
+.bar,nav,.buttons {display:flex; align-items:center; flex-wrap:wrap; gap:12px}
+.bar {justify-content:space-between}
+header {background:white; border-bottom:1px solid var(--line)}
+header .bar {padding:20px 0}
+header .brand {color:var(--blue); margin-right:auto}
+nav {border-bottom:1px solid var(--line); gap:0}
+nav button {background:none; color:inherit; border:0; border-bottom:3px solid transparent; padding:16px 15px}
+nav button[aria-current=true] {border-color:var(--blue); color:var(--blue)}
+main.wrap {padding:36px 0}
+main.wrap>.bar {margin-bottom:24px}
+.scroll, .empty {overflow:auto; background:white; border:1px solid var(--line)}
+.empty {padding:40px 18px; text-align:center}
+table {border-collapse:collapse; width:100%; text-align:left}
+th,td {padding:15px; border-bottom:1px solid #e8edf5; overflow-wrap:anywhere; min-width:100px}
+th {font-size:14px; background:#e9eff9; white-space:nowrap}
+tr:last-child td {border:0}
+td button,.buttons button {padding:6px 10px; white-space:nowrap; margin:2px}
+td:last-child:has(button) {width:1%; white-space:nowrap}
+.buttons {margin-top:16px}
+dialog {width:min(510px,95vw); max-height:90dvh; color:inherit; border:0; padding:26px}
+dialog::backdrop {background:#061a4066}
+dialog .bar {margin-bottom:18px}
+#close {font-size:25px; line-height:1; border:none; padding:6px}
+#content p {white-space:pre-wrap; overflow-wrap:anywhere}
+@media(max-width:760px){
+  #login {grid-template-columns:1fr; min-height:0; max-width:460px}
+  .cover {padding:24px}
+  .cover img {display:none}
+  #signin {width:86%; padding:36px 0}
+  h1 {font-size:27px}
+  .brand {font-size:21px}
+  #profile {order:3; width:100%}
+  nav button {padding:12px 8px; font-size:14px}
+  main.wrap {padding:22px 0}
+  dialog {padding:18px}
+}
+#notice:not(:empty) {padding:12px 16px; background:white; border-left:3px solid var(--blue); margin-bottom:16px}
