@@ -1,0 +1,2370 @@
+openapi: 3.0.3
+info:
+  title: Аренда квартир
+  version: 1.0.0
+  description: >-
+    Выполните POST /api/v1/login через Try it out и вставьте token в Authorize без префикса Bearer. Суммы
+    указываются в копейках. Дата окончания периода не включается.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+tags:
+  - name: Сервис
+    description: Без авторизации
+  - name: Сессии
+    description: Вход и выход
+  - name: Администрирование
+    description: ADMIN
+  - name: Квартиры
+    description: LANDLORD
+  - name: Объявления
+    description: LANDLORD управляет своими объявлениями, TENANT видит опубликованные
+  - name: Заявки
+    description: TENANT подаёт и отзывает, LANDLORD принимает и отклоняет
+  - name: Договоры
+    description: Стороны договора. Завершение и отмена доступны арендодателю.
+  - name: Платежи
+    description: Начисления и учёт оплат
+  - name: Отчёты
+    description: Баланс по договорам
+  - name: Аналитика
+    description: Восемь отчётов по объектам арендодателя
+  - name: Отзывы
+    description: Изменения доступны арендатору
+paths:
+  /healthz:
+    get:
+      tags:
+        - Сервис
+      summary: Проверить API и подключение к БД
+      operationId: getHealthz
+      security: []
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: База данных недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/login:
+    post:
+      tags:
+        - Сессии
+      summary: Войти и получить токен
+      operationId: postLogin
+      description: Скопируйте значение token без кавычек в Authorize. Swagger добавит Bearer автоматически.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/logout:
+    post:
+      tags:
+        - Сессии
+      summary: Завершить текущую сессию
+      operationId: postLogout
+      responses:
+        '204':
+          description: Выполнено без тела ответа
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/users:
+    get:
+      tags:
+        - Администрирование
+      summary: Получить список пользователей
+      operationId: getUsers
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    post:
+      tags:
+        - Администрирование
+      summary: Создать пользователя
+      operationId: postUsers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/users/{id}:
+    patch:
+      tags:
+        - Администрирование
+      summary: Заблокировать или разблокировать пользователя
+      operationId: patchUsersById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Block'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/audit:
+    get:
+      tags:
+        - Администрирование
+      summary: Посмотреть журнал событий
+      operationId: getAudit
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditEvent'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/apartments:
+    get:
+      tags:
+        - Квартиры
+      summary: Мои квартиры
+      operationId: getApartments
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Apartment'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    post:
+      tags:
+        - Квартиры
+      summary: Добавить квартиру
+      operationId: postApartments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApartmentInput'
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Apartment'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/apartments/{id}:
+    get:
+      tags:
+        - Квартиры
+      summary: Получить квартиру
+      operationId: getApartmentsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Apartment'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    put:
+      tags:
+        - Квартиры
+      summary: Изменить квартиру
+      operationId: putApartmentsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApartmentInput'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Apartment'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    delete:
+      tags:
+        - Квартиры
+      summary: Удалить квартиру
+      operationId: deleteApartmentsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '204':
+          description: Выполнено без тела ответа
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/listings:
+    get:
+      tags:
+        - Объявления
+      summary: Найти объявления
+      operationId: getListings
+      parameters:
+        - $ref: '#/components/parameters/city'
+        - $ref: '#/components/parameters/rooms'
+        - $ref: '#/components/parameters/rental_type'
+        - $ref: '#/components/parameters/start_date'
+        - $ref: '#/components/parameters/end_date'
+        - $ref: '#/components/parameters/min_rate_kopecks'
+        - $ref: '#/components/parameters/max_rate_kopecks'
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    post:
+      tags:
+        - Объявления
+      summary: Создать черновик
+      operationId: postListings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListingInput'
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/listings/{id}:
+    get:
+      tags:
+        - Объявления
+      summary: Открыть объявление
+      operationId: getListingsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    delete:
+      tags:
+        - Объявления
+      summary: Удалить черновик
+      operationId: deleteListingsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '204':
+          description: Выполнено без тела ответа
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/listings/{id}/rate:
+    put:
+      tags:
+        - Объявления
+      summary: Изменить ставку
+      operationId: putListingsByIdRate
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rate'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/listings/{id}/publish:
+    post:
+      tags:
+        - Объявления
+      summary: Опубликовать черновик
+      operationId: postListingsByIdPublish
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/listings/{id}/archive:
+    post:
+      tags:
+        - Объявления
+      summary: Перенести объявление в архив
+      operationId: postListingsByIdArchive
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/applications:
+    get:
+      tags:
+        - Заявки
+      summary: Посмотреть заявки
+      operationId: getApplications
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    post:
+      tags:
+        - Заявки
+      summary: Подать заявку арендатора
+      operationId: postApplications
+      description: Выберите опубликованное объявление. Дата заезда не раньше сегодняшней по Москве.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationInput'
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/applications/{id}/withdraw:
+    post:
+      tags:
+        - Заявки
+      summary: Отозвать свою заявку
+      operationId: postApplicationsByIdWithdraw
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/applications/{id}/reject:
+    post:
+      tags:
+        - Заявки
+      summary: Отклонить заявку арендатора
+      operationId: postApplicationsByIdReject
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/applications/{id}/accept:
+    post:
+      tags:
+        - Заявки
+      summary: Принять заявку и оформить договор
+      operationId: postApplicationsByIdAccept
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Ранее созданная запись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts:
+    get:
+      tags:
+        - Договоры
+      summary: Посмотреть свои договоры
+      operationId: getContracts
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts/{id}:
+    get:
+      tags:
+        - Договоры
+      summary: Получить договор
+      operationId: getContractsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts/{id}/cancel:
+    post:
+      tags:
+        - Договоры
+      summary: Отменить договор до заезда при отсутствии оплат
+      operationId: postContractsByIdCancel
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts/{id}/complete:
+    post:
+      tags:
+        - Договоры
+      summary: Завершить договор после выезда при нулевом долге
+      operationId: postContractsByIdComplete
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contract'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts/{id}/accruals:
+    get:
+      tags:
+        - Платежи
+      summary: Посмотреть начисления
+      operationId: getContractsByIdAccruals
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Accrual'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts/{id}/payments:
+    get:
+      tags:
+        - Платежи
+      summary: Посмотреть платежи
+      operationId: getContractsByIdPayments
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    post:
+      tags:
+        - Платежи
+      summary: Зарегистрировать полученный платёж
+      operationId: postContractsByIdPayments
+      description: >-
+        Доступно арендодателю. Повтор с тем же ключом и данными возвращает исходный платёж. Изменение данных с
+        тем же ключом приводит к 409.
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - $ref: '#/components/parameters/Idempotency-Key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '200':
+          description: Ранее созданная запись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/contracts/{id}/report:
+    get:
+      tags:
+        - Отчёты
+      summary: Проверить баланс договора
+      operationId: getContractsByIdReport
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/reports:
+    get:
+      tags:
+        - Отчёты
+      summary: Получить отчёты за период
+      operationId: getReports
+      parameters:
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/analytics/{name}:
+    get:
+      tags:
+        - Аналитика
+      summary: Получить отчёт арендодателя
+      operationId: getAnalyticsByName
+      description: >-
+        occupancy — загрузка, funnel — воронка заявок, revenue — выручка, cancellations — отмены, demand —
+        спрос, durations — сроки аренды, arrears — задолженность, performance — рейтинг квартир.
+      parameters:
+        - $ref: '#/components/parameters/name'
+        - $ref: '#/components/parameters/from'
+        - $ref: '#/components/parameters/to'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalyticsRow'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/analytics/refresh:
+    post:
+      tags:
+        - Аналитика
+      summary: Обновить данные о выручке (ADMIN)
+      operationId: postAnalyticsRefresh
+      responses:
+        '204':
+          description: Выполнено без тела ответа
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/reviews:
+    get:
+      tags:
+        - Отзывы
+      summary: Посмотреть отзывы
+      operationId: getReviews
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    post:
+      tags:
+        - Отзывы
+      summary: Оставить отзыв по завершённому договору
+      operationId: postReviews
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+  /api/v1/reviews/{id}:
+    get:
+      tags:
+        - Отзывы
+      summary: Получить отзыв по ID договора
+      operationId: getReviewsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    put:
+      tags:
+        - Отзывы
+      summary: Изменить свой отзыв
+      operationId: putReviewsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewUpdate'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+    delete:
+      tags:
+        - Отзывы
+      summary: Удалить свой отзыв
+      operationId: deleteReviewsById
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '204':
+          description: Выполнено без тела ответа
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '504':
+          $ref: '#/components/responses/Error504'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Только значение token из ответа на POST /api/v1/login
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор записи. Для отзыва укажите ID договора.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    name:
+      name: name
+      in: path
+      required: true
+      description: Вид отчёта
+      schema:
+        type: string
+        enum:
+          - occupancy
+          - funnel
+          - revenue
+          - cancellations
+          - demand
+          - durations
+          - arrears
+          - performance
+    limit:
+      name: limit
+      in: query
+      required: false
+      description: Размер страницы
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        maximum: 100
+        default: 20
+    offset:
+      name: offset
+      in: query
+      required: false
+      description: Сколько строк пропустить
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+        default: 0
+    from:
+      name: from
+      in: query
+      required: true
+      description: Начало периода включительно
+      schema:
+        type: string
+        format: date
+        example: '2030-07-01'
+    to:
+      name: to
+      in: query
+      required: true
+      description: Конец периода исключительно
+      schema:
+        type: string
+        format: date
+        example: '2030-08-01'
+    Idempotency-Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Новый ключ для каждого платежа. При повторе запроса оставьте прежний ключ.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        example: payment-001
+    sort:
+      name: sort
+      in: query
+      required: false
+      description: Порядок выдачи
+      schema:
+        type: string
+        enum:
+          - newest
+          - oldest
+          - rate_asc
+          - rate_desc
+    city:
+      name: city
+      in: query
+      required: false
+      description: Город
+      schema:
+        type: string
+    rooms:
+      name: rooms
+      in: query
+      required: false
+      description: Количество комнат
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    rental_type:
+      name: rental_type
+      in: query
+      required: false
+      description: Вид аренды
+      schema:
+        type: string
+        enum:
+          - SHORT_TERM
+          - LONG_TERM
+    start_date:
+      name: start_date
+      in: query
+      required: false
+      description: Дата заезда. Укажите вместе с end_date.
+      schema:
+        type: string
+        format: date
+    end_date:
+      name: end_date
+      in: query
+      required: false
+      description: Дата выезда. Укажите вместе с start_date.
+      schema:
+        type: string
+        format: date
+    min_rate_kopecks:
+      name: min_rate_kopecks
+      in: query
+      required: false
+      description: Минимальная ставка в копейках
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    max_rate_kopecks:
+      name: max_rate_kopecks
+      in: query
+      required: false
+      description: Максимальная ставка в копейках
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+  responses:
+    Error400:
+      description: Ошибка JSON или лишнее тело запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error401:
+      description: Нужен вход или истёк токен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: Недостаточно прав
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error404:
+      description: Объект не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error409:
+      description: Конфликт данных или состояния
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error422:
+      description: Некорректные параметры
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error500:
+      description: Ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error504:
+      description: Время ожидания истекло
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+    Login:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        password:
+          type: string
+          format: password
+          description: >-
+            Введите пароль пользователя. Для администратора при первом запуске используйте ADMIN_PASSWORD из
+            .env.
+          example: Введите пароль
+    Registration:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - full_name
+        - role
+      properties:
+        email:
+          type: string
+          format: email
+          example: owner@example.com
+        password:
+          type: string
+          format: password
+          description: Задайте новый пароль длиной 8–72 байта UTF-8.
+          example: ReplaceMe-123
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Иван Петров
+        role:
+          type: string
+          enum:
+            - LANDLORD
+            - TENANT
+            - ADMIN
+    Block:
+      type: object
+      additionalProperties: false
+      required:
+        - blocked
+      properties:
+        blocked:
+          type: boolean
+          example: true
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - full_name
+        - role
+        - blocked
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Иван Петров
+        role:
+          type: string
+          enum:
+            - LANDLORD
+            - TENANT
+            - ADMIN
+        blocked:
+          type: boolean
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - expires_at
+        - user
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/User'
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - actor_id
+        - action
+        - entity_type
+        - entity_id
+        - details
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        actor_id:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        action:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        details:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    ApartmentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - city
+        - address
+        - rooms
+        - area_m2
+      properties:
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Казань
+        address:
+          type: string
+          minLength: 1
+          maxLength: 300
+          example: ул. Баумана, 12
+        rooms:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          example: 2
+        area_m2:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10000
+          example: 55
+        description:
+          type: string
+          minLength: 0
+          maxLength: 4000
+          example: Рядом с метро
+    Apartment:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - landlord_id
+        - city
+        - address
+        - rooms
+        - area_m2
+        - description
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        landlord_id:
+          type: integer
+          format: int64
+          minimum: 1
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Казань
+        address:
+          type: string
+          minLength: 1
+          maxLength: 300
+          example: ул. Баумана, 12
+        rooms:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          example: 2
+        area_m2:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10000
+          example: 55
+        description:
+          type: string
+          minLength: 0
+          maxLength: 4000
+          example: Рядом с метро
+    ListingInput:
+      type: object
+      additionalProperties: false
+      required:
+        - apartment_id
+        - rental_type
+        - rate_kopecks
+      properties:
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        rate_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000
+          example: 350000
+          description: Ставка за сутки или месяц. Для LONG_TERM минимум 16 копеек.
+    Rate:
+      type: object
+      additionalProperties: false
+      required:
+        - rate_kopecks
+      properties:
+        rate_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000
+          example: 350000
+          description: Ставка за сутки или месяц. Для LONG_TERM минимум 16 копеек.
+    Listing:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - apartment_id
+        - rental_type
+        - rate_kopecks
+        - landlord_id
+        - city
+        - address
+        - rooms
+        - area_m2
+        - description
+        - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        rate_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000
+          example: 350000
+          description: Ставка за сутки или месяц. Для LONG_TERM минимум 16 копеек.
+        landlord_id:
+          type: integer
+          format: int64
+          minimum: 1
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Казань
+        address:
+          type: string
+          minLength: 1
+          maxLength: 300
+          example: ул. Баумана, 12
+        rooms:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+          example: 2
+        area_m2:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10000
+          example: 55
+        description:
+          type: string
+          minLength: 0
+          maxLength: 4000
+          example: Рядом с метро
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PUBLISHED
+            - ARCHIVED
+    ApplicationInput:
+      type: object
+      additionalProperties: false
+      required:
+        - listing_id
+        - start_date
+        - end_date
+      properties:
+        listing_id:
+          type: integer
+          format: int64
+          minimum: 1
+        start_date:
+          type: string
+          format: date
+          example: '2030-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2030-07-05'
+    Application:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - apartment_id
+        - rental_type
+        - rate_kopecks
+        - landlord_id
+        - tenant_id
+        - start_date
+        - end_date
+        - listing_id
+        - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        rate_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000
+          example: 350000
+          description: Ставка за сутки или месяц. Для LONG_TERM минимум 16 копеек.
+        landlord_id:
+          type: integer
+          format: int64
+          minimum: 1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        start_date:
+          type: string
+          format: date
+          example: '2030-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2030-07-05'
+        listing_id:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum:
+            - SUBMITTED
+            - ACCEPTED
+            - REJECTED
+            - WITHDRAWN
+    Contract:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - apartment_id
+        - rental_type
+        - rate_kopecks
+        - landlord_id
+        - tenant_id
+        - start_date
+        - end_date
+        - application_id
+        - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        rate_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000
+          example: 350000
+          description: Ставка за сутки или месяц. Для LONG_TERM минимум 16 копеек.
+        landlord_id:
+          type: integer
+          format: int64
+          minimum: 1
+        tenant_id:
+          type: integer
+          format: int64
+          minimum: 1
+        start_date:
+          type: string
+          format: date
+          example: '2030-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2030-07-05'
+        application_id:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum:
+            - CONFIRMED
+            - CANCELLED
+            - COMPLETED
+    PaymentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - amount_kopecks
+        - method
+        - reference
+      properties:
+        amount_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 4000000000000000
+          example: 350000
+        method:
+          type: string
+          enum:
+            - BANK_TRANSFER
+            - CASH
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 128
+          example: receipt-001
+    Payment:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - contract_id
+        - amount_kopecks
+        - method
+        - reference
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        contract_id:
+          type: integer
+          format: int64
+          minimum: 1
+        amount_kopecks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 4000000000000000
+          example: 350000
+        method:
+          type: string
+          enum:
+            - BANK_TRANSFER
+            - CASH
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 128
+          example: receipt-001
+        created_at:
+          type: string
+          format: date-time
+    Accrual:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - contract_id
+        - start_date
+        - end_date
+        - due_date
+        - amount_kopecks
+        - paid_kopecks
+        - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        contract_id:
+          type: integer
+          format: int64
+          minimum: 1
+        start_date:
+          type: string
+          format: date
+          example: '2030-07-01'
+        end_date:
+          type: string
+          format: date
+          example: '2030-07-05'
+        due_date:
+          type: string
+          format: date
+        amount_kopecks:
+          type: integer
+          format: int64
+        paid_kopecks:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - OPEN
+            - VOID
+    Report:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_id
+        - total_kopecks
+        - paid_kopecks
+        - balance_kopecks
+        - overdue_kopecks
+        - voided_kopecks
+      properties:
+        contract_id:
+          type: integer
+          format: int64
+          minimum: 1
+        total_kopecks:
+          type: integer
+          format: int64
+        paid_kopecks:
+          type: integer
+          format: int64
+        balance_kopecks:
+          type: integer
+          format: int64
+        overdue_kopecks:
+          type: integer
+          format: int64
+        voided_kopecks:
+          type: integer
+          format: int64
+    ReviewInput:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_id
+        - rating
+        - comment
+      properties:
+        contract_id:
+          type: integer
+          format: int64
+          minimum: 1
+        rating:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 5
+          example: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Чистая квартира, удобное расположение.
+    ReviewUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - rating
+        - comment
+      properties:
+        rating:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 5
+          example: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Чистая квартира, удобное расположение.
+    Review:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_id
+        - rating
+        - comment
+        - created_at
+      properties:
+        contract_id:
+          type: integer
+          format: int64
+          minimum: 1
+        rating:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 5
+          example: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Чистая квартира, удобное расположение.
+        created_at:
+          type: string
+          format: date-time
+    Occupancy:
+      type: object
+      additionalProperties: false
+      required:
+        - apartment_id
+        - occupied_days
+        - free_days
+        - occupancy_pct
+      properties:
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        occupied_days:
+          type: integer
+          format: int64
+        free_days:
+          type: integer
+          format: int64
+        occupancy_pct:
+          type: number
+    Funnel:
+      type: object
+      additionalProperties: false
+      required:
+        - listing_id
+        - submitted
+        - accepted
+        - rejected
+        - withdrawn
+        - conversion_pct
+      properties:
+        listing_id:
+          type: integer
+          format: int64
+          minimum: 1
+        submitted:
+          type: integer
+          format: int64
+        accepted:
+          type: integer
+          format: int64
+        rejected:
+          type: integer
+          format: int64
+        withdrawn:
+          type: integer
+          format: int64
+        conversion_pct:
+          type: number
+    Revenue:
+      type: object
+      additionalProperties: false
+      required:
+        - month
+        - method
+        - payment_count
+        - paid_kopecks
+      properties:
+        month:
+          type: string
+        method:
+          type: string
+          enum:
+            - BANK_TRANSFER
+            - CASH
+        payment_count:
+          type: integer
+          format: int64
+        paid_kopecks:
+          type: integer
+          format: int64
+    Cancellations:
+      type: object
+      additionalProperties: false
+      required:
+        - rental_type
+        - contracts
+        - cancelled
+        - cancellation_pct
+      properties:
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        contracts:
+          type: integer
+          format: int64
+        cancelled:
+          type: integer
+          format: int64
+        cancellation_pct:
+          type: number
+    Demand:
+      type: object
+      additionalProperties: false
+      required:
+        - city
+        - rental_type
+        - applications
+        - unique_tenants
+      properties:
+        city:
+          type: string
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        applications:
+          type: integer
+          format: int64
+        unique_tenants:
+          type: integer
+          format: int64
+    Durations:
+      type: object
+      additionalProperties: false
+      required:
+        - rental_type
+        - completed
+        - avg_days
+        - min_days
+        - max_days
+      properties:
+        rental_type:
+          type: string
+          enum:
+            - SHORT_TERM
+            - LONG_TERM
+        completed:
+          type: integer
+          format: int64
+        avg_days:
+          type: number
+        min_days:
+          type: integer
+          format: int64
+        max_days:
+          type: integer
+          format: int64
+    Arrears:
+      type: object
+      additionalProperties: false
+      required:
+        - contract_id
+        - apartment_id
+        - accrued_kopecks
+        - paid_kopecks
+        - balance_kopecks
+        - overdue_kopecks
+        - first_overdue_date
+      properties:
+        contract_id:
+          type: integer
+          format: int64
+          minimum: 1
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        accrued_kopecks:
+          type: integer
+          format: int64
+        paid_kopecks:
+          type: integer
+          format: int64
+        balance_kopecks:
+          type: integer
+          format: int64
+        overdue_kopecks:
+          type: integer
+          format: int64
+        first_overdue_date:
+          type: string
+          format: date
+    Performance:
+      type: object
+      additionalProperties: false
+      required:
+        - position
+        - apartment_id
+        - occupied_days
+        - occupancy_pct
+        - accrued_kopecks
+        - paid_kopecks
+        - balance_kopecks
+      properties:
+        position:
+          type: integer
+          format: int64
+        apartment_id:
+          type: integer
+          format: int64
+          minimum: 1
+        occupied_days:
+          type: integer
+          format: int64
+        occupancy_pct:
+          type: number
+        accrued_kopecks:
+          type: integer
+          format: int64
+        paid_kopecks:
+          type: integer
+          format: int64
+        balance_kopecks:
+          type: integer
+          format: int64
+    AnalyticsRow:
+      oneOf:
+        - $ref: '#/components/schemas/Occupancy'
+        - $ref: '#/components/schemas/Funnel'
+        - $ref: '#/components/schemas/Revenue'
+        - $ref: '#/components/schemas/Cancellations'
+        - $ref: '#/components/schemas/Demand'
+        - $ref: '#/components/schemas/Durations'
+        - $ref: '#/components/schemas/Arrears'
+        - $ref: '#/components/schemas/Performance'

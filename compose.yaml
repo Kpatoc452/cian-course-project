@@ -55,5 +55,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+  swagger:
+    image: swaggerapi/swagger-ui:v5.29.5
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SWAGGER_PORT:-8081}:8080"
+    volumes:
+      - ./api/openapi.yaml:/usr/share/nginx/html/openapi.yaml:ro
+      - ./api/swagger-initializer.js:/usr/share/nginx/html/swagger-initializer.js:ro
+      - ./api/swagger.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/openapi.yaml"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 volumes:
   pgdata:
