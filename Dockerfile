@@ -1,12 +1,12 @@
 FROM golang:1.27.5-alpine AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+COPY vendor/ vendor/
 COPY cmd/ cmd/
 COPY internal/ internal/
 COPY migrations/ migrations/
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
+    CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 
 FROM alpine:3.23
 COPY --from=builder /out/api /usr/local/bin/api
