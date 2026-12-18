@@ -10,3 +10,5 @@
 !migrations/*.go
 !migrations/*.sql
 **/*_test.go
+!vendor/
+!vendor/**
